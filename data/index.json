@@ -8,13 +8,13 @@
   {
    "Date": "2026-12-01",
    "Status": {
-    "reservoir": "missing",
+    "reservoir": "ok",
     "scada": "missing",
     "isp": "ok",
     "resmv": "missing",
     "mcp": "ok"
    },
-   "Updated": "2026-12-01T07:16:14+0200"
+   "Updated": "2026-12-01T09:16:32+0200"
   },
   {
    "Date": "2026-11-30",
