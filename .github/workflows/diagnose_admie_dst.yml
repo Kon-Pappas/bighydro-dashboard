@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pandas numpy requests openpyxl xlrd
+          pip install "pandas>=3,<4" numpy requests openpyxl xlrd
 
       - name: Diagnose clock-change days
         env:
