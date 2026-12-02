@@ -1,5 +1,6 @@
 # Python dependencies of the pipeline and the tests
-pandas
+# pandas 4 will drop the xlrd engine that reads ADMIE's .xls files (Pandas4Warning, 2 Dec 2026): keep 3.x until the pipeline moves to calamine
+pandas>=3,<4
 numpy
 requests
 openpyxl

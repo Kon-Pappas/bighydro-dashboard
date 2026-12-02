@@ -331,7 +331,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   d.querySelector('#meth').click(); const mm=d.querySelector('#mmc');
   ck('methodology modal: fixed header, the Short / Detailed switch, scrolling body, fixed footer; title « Μεθοδολογία, παραδοχές και περιορισμοί » (D114)',[...mm.children].map(c=>c.className).join(',')==='mh,mseg,mb,mf' && mm.children[0].querySelector('h2').textContent==='Μεθοδολογία, παραδοχές και περιορισμοί' && d.querySelector('#meth .lg').textContent.includes('παραδοχές'));
   mm.querySelector('.mseg button[data-v="long"]').click();
-  ck('Detailed: 7 sections, the 13 earlier paragraphs plus 8 new ones (21, with « the river\'s dams (cascade) », D120) and the 9 assumptions in « Assumptions and limits »',mm.querySelectorAll('.mb h3.mhd').length===7 && mm.querySelectorAll('.mb p').length===21 && mm.querySelectorAll('.mb section[data-sec="lim"] ul.mal li').length===9,[mm.querySelectorAll('.mb p').length,mm.querySelectorAll('.mb li').length]);
+  ck('Detailed: 7 sections, the 13 earlier paragraphs plus 9 new ones (22, with « the river\'s dams (cascade) », D120, and the out-of-sample check, D122) and the 9 assumptions in « Assumptions and limits »',mm.querySelectorAll('.mb h3.mhd').length===7 && mm.querySelectorAll('.mb p').length===22 && mm.querySelectorAll('.mb section[data-sec="lim"] ul.mal li').length===9,[mm.querySelectorAll('.mb p').length,mm.querySelectorAll('.mb li').length]);
   d.querySelector('#mclose-x').click(); ck('methodology: X closes',d.querySelector('#mm').hidden===true);
   d.querySelector('#meth').click(); d.querySelector('#mclose').click(); ck('methodology: footer Close closes',d.querySelector('#mm').hidden===true && !d.body.classList.contains('modal-open'));
   d.querySelector('#meth').click(); d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); ck('methodology: Escape closes',d.querySelector('#mm').hidden===true);
@@ -481,6 +481,11 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('Ilarionas: last normal day '+ddm(UJ.Dates[il.ln])+' ('+il.since.days+' days ago), since then '+il.since.z+' zero days and '+il.since.r+' short runs up to '+nf0(il.since.m)+' MWh',ic[3]===ddm(UJ.Dates[il.ln])+' ('+il.since.days+' ημέρες πριν)' && ic[4]===il.since.z+' ημέρες μηδενικής παραγωγής · '+il.since.r+' με σύντομη λειτουργία (έως '+nf0(il.since.m)+' MWh την ημέρα)' && ic[1]==='Αλιάκμονας',ic);
   const ed=rows.find(r=>r.children[0].textContent==='Εδεσσαίος'); ck('Edessaios (no generation on any day of the data) is flagged as "none in the data period" with no river',!!ed && ed.children[3].textContent==='καμία στο διάστημα των δεδομένων' && ed.children[1].textContent==='—' && ST['Edessaios'].never);
   ck('the default chart unit is the flagged unit that had normal operation before (Ilarionas)',av.querySelector('#usel').value==='Ilarionas' && av.querySelector('.panel h2').textContent.includes('Ιλαρίων') || av.querySelectorAll('.panel h2')[1].textContent.includes('Ιλαρίων'),av.querySelector('#usel').value);
+  { const B2=B; await B2.load('2026-12-01'); const dfl=av.querySelector('#usel').value;
+    await B2.load('2026-10-15'); const back=av.querySelector('#usel').value;
+    av.querySelector('#usel').value='Kremasta'; av.querySelector('#usel').dispatchEvent(new d.defaultView.Event('change')); await B2.load('2026-12-01'); const kept=av.querySelector('#usel').value;
+    ck('the default unit follows the chosen day (it is not stored as a choice: '+dfl+' on 1 Dec, Ilarionas again on 15 Oct); a unit the visitor picks stays when the day changes (D123)',back==='Ilarionas' && kept==='Kremasta' && dfl!=='' ,[dfl,back,kept]);
+    av.querySelector('#usel').value='Ilarionas'; av.querySelector('#usel').dispatchEvent(new d.defaultView.Event('change')); await B2.load(DATE); }
   const svgA=av.querySelector('svg.ch'), spA=B.CH[svgA.getAttribute('data-cid')], aI=UJ.Units.Ilarionas.Mwh, zeroN=aI.slice(0,il.ei+1).filter(v=>v!=null&&v<1).length, barN=aI.slice(0,il.ei+1).filter(v=>v!=null).length;
   ck('chart: one bar per day up to the selected date ('+barN+') and one red dot per zero-generation day ('+zeroN+')',spA.series[0].pts.length===barN && svgA.querySelectorAll('circle.sz').length===zeroN,[spA.series[0].pts.length,svgA.querySelectorAll('circle.sz').length]);
   ck('the idle period since the last normal day is shaded (exactly one band) and the legend says so',svgA.querySelectorAll('rect[fill="var(--shade)"]').length===1 && /Από την τελευταία κανονική ημέρα/.test(av.textContent));
@@ -825,7 +830,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   const wrap1=dO.activeElement===mm.querySelector('#mclose-x'); dO.dispatchEvent(new wO.KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));
   ck('Tab stays inside the window (from Close it goes back to the X, and Shift+Tab the other way)',wrap1 && dO.activeElement===mm.querySelector('#mclose'));
   mm.querySelector('.mseg button[data-v="long"]').click(); const mm2=dO.querySelector('#mmc');
-  ck('« Αναλυτική » shows the full text: 21 paragraphs and the 9 assumptions; the switch shows which view is on (aria-pressed)',mm2.querySelectorAll('p').length===21 && mm2.querySelectorAll('section[data-sec="lim"] li').length===9 && mm2.querySelector('.mseg button[data-v="long"]').getAttribute('aria-pressed')==='true');
+  ck('« Αναλυτική » shows the full text: 22 paragraphs and the 9 assumptions; the switch shows which view is on (aria-pressed)',mm2.querySelectorAll('p').length===22 && mm2.querySelectorAll('section[data-sec="lim"] li').length===9 && mm2.querySelector('.mseg button[data-v="long"]').getAttribute('aria-pressed')==='true');
   const det=mm2.textContent;
   ck('the Detailed text now covers what was added since: availability (1 MWh, 90 days), inflow against normal (regime, 2018–2025), the « ≥ » lower bound, days of cover, generation against previous years, inflow scenarios',['Διαθεσιμότητα μονάδων.','1 MWh','Εισροή σε σχέση με το κανονικό.','«υγρό»','Ορατή παραγωγή ως κάτω όριο.','Ημέρες κάλυψης.','Παραγωγή σε σχέση με προηγούμενα έτη.','Σενάρια εισροής.'].every(x=>det.includes(x)),['Διαθεσιμότητα','κάτω όριο'].map(x=>det.includes(x)));
   ck('stale phrases are gone: the water balance covers six rivers, Ilarionas is described (no « βλάβη »), the factors are re-estimated « τον Δεκέμβριο »',det.includes('Ισοζύγιο νερού (έξι ποτάμια).') && !det.includes('(Αχελώος, Αλιάκμονας)') && !/βλάβη/.test(det) && !/φθινοπωρινή/.test(det) && det.includes('τον Δεκέμβριο'));
@@ -879,7 +884,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   E.querySelector('.ssw button[data-k="cover"]').click(); await sleep(20);
   ck('a tap shows that part only, and the choice survives a change of day',E.querySelector('.ssw button.on').getAttribute('data-k')==='cover' && !E.querySelector('[data-sv="cover"]').classList.contains('svh') && E.querySelector('[data-sv="stock"]').classList.contains('svh') && (await wS.__bh.load(wS.__bh.S.date),await sleep(150),dS.querySelector('#t-energy .ssw button.on').getAttribute('data-k')==='cover'));
   const E2=dS.getElementById('t-energy'), cl=[...E2.querySelectorAll('p.note.clp,.trendline.clp')];
-  ck('long notes (over 120 characters) get « Περισσότερα ▾ » right after them; short ones do not',cl.length>0 && cl.every(n=>n.textContent.length>120 && n.nextElementSibling.classList.contains('nmore') && n.nextElementSibling.textContent==='Περισσότερα ▾') && [...E2.querySelectorAll('p.note:not(.clp)')].every(n=>n.textContent.length<=120));
+  ck('long notes (over 120 characters) get « Περισσότερα ▾ » right after them; short ones do not (the out-of-sample warning is never folded, D122)',cl.length>0 && cl.every(n=>n.textContent.length>120 && n.nextElementSibling.classList.contains('nmore') && n.nextElementSibling.textContent==='Περισσότερα ▾') && [...E2.querySelectorAll('p.note:not(.clp):not(.oos2)')].every(n=>n.textContent.length<=120));
   const n0=cl[0], b0=n0.nextElementSibling; b0.click();
   ck('« Περισσότερα » opens that one note only (« Λιγότερα ▴ », aria-expanded), the others stay cut; a second tap closes it',n0.classList.contains('open') && b0.textContent==='Λιγότερα ▴' && b0.getAttribute('aria-expanded')==='true' && cl.slice(1).every(n=>!n.classList.contains('open')) && (b0.click(),!n0.classList.contains('open') && b0.textContent==='Περισσότερα ▾'));
   const cv=[...E2.querySelectorAll('table.cvt')];
@@ -938,6 +943,52 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('English: the icon stays and the title reads « Methodology, assumptions and limitations », footer « Close »',!!dM.querySelector('#mmc h2 .mico') && dM.querySelector('#mmc h2').textContent==='Methodology, assumptions and limitations' && dM.querySelector('#mclose').textContent==='Close');
   dM.querySelector('#mclose').click();
   ck('no JS errors in the TEST 31 window',errM.length===0,errM.slice(0,2));
+  }
+  {  // TEST 32: έλεγχος εκτός δείγματος — ουδέτερη ετικέτα, όριο 10 GWh, δύο συνεχόμενες εβδομάδες, Μεθοδολογία (D122)
+  console.log('TEST 32: out-of-sample check — neutral badge, 10 GWh threshold, two weeks in a row, Methodology');
+  const html=fs.readFileSync(ROOT+'/index.html','utf8'), css=(html.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'';
+  ck('the threshold is one constant, 10 GWh (D19), and a coloured difference is the warning colour in bold',/var RECAL_GWH=10;/.test(html) && /td\.dbig\{color:var\(--warn\);font-weight:700\}/.test(css) && !/\.badge\.oos\{/.test(css));
+  const {dm:dmO,e2:errO}=mkDom({}); const wO=await boot2(dmO), dO=wO.document; setLang(dO,'el'); await sleep(200);
+  const P=wO.__bh.P, F=P.fac, c1=Date.parse(F.Weeks.To+'T00:00:00Z');
+  const panel=()=>[...dO.querySelectorAll('#t-energy .panel')].find(p=>p.querySelector('h2') && p.querySelector('h2').textContent==='Εβδομαδιαίο ENTSO-E έναντι μοντέλου');
+  const rows=()=>[...panel().querySelectorAll('tr')].slice(1);
+  const num=s=>parseFloat(s.replace(/\./g,'').replace(',','.').replace('−','-'));
+  let R=rows(); const oosN=R.filter(r=>r.querySelector('.badge')).length;
+  ck('the badge sits on exactly the weeks that start after the calibration, it is neutral (no « warn ») and explains itself on hover',R.length===8 && oosN>0 && R.every(r=>{const b=r.querySelector('td .badge'),wk=r.cells[0].textContent.slice(0,8),w=P.ent.Weeks.find(x=>x.IsoWeek===wk);return w && (!!b===(Date.parse(w.StartLocal+'T00:00:00Z')>c1)) && (!b || (b.className==='badge oos' && b.textContent==='εκτός δείγματος' && /10 GWh/.test(b.title)))}));
+  { const big=R.map(r=>!!r.querySelector('.badge') && Math.abs(num(r.cells[3].textContent))>10), two=big.some((b,i)=>i>0 && b && big[i-1]);
+    ck('with the real data a difference is coloured exactly when the week is out of sample and above 10 GWh, the warning shows exactly when two of them are in a row ('+big.filter(Boolean).length+' coloured now); the explanatory note is always there',R.every((r,i)=>!!r.querySelector('.dbig')===big[i]) && !!panel().querySelector('.oos2')===two && /«Εκτός δείγματος»: εβδομάδα μετά τη βαθμονόμηση.*10 GWh.*Μεθοδολογία/.test([...panel().querySelectorAll('p.note')].pop().textContent)); }
+  dO.querySelector('#meth').click(); await sleep(10);
+  const sh=dO.querySelector('#mmc section[data-sec="energy"]').textContent;
+  dO.querySelector('#mmc .mseg button[data-v="long"]').click(); await sleep(10);
+  const ps=[...dO.querySelectorAll('#mmc section[data-sec="energy"] p')].map(p=>p.textContent), all=dO.querySelector('#mmc .mb').textContent, lim=dO.querySelector('#mmc section[data-sec="lim"]').textContent;
+  const to6=new Date(c1+6*864e5).toISOString().slice(0,10).split('-').reverse().join('/'), fr=F.Weeks.From.split('-').reverse().join('/');
+  ck('Methodology Short explains « εκτός δείγματος » and the 10 GWh rule',/«εκτός δείγματος»: είναι ο έλεγχος του μοντέλου σε δεδομένα που δεν έχει δει· αν δύο συνεχόμενες απέχουν πάνω από 10 GWh/.test(sh));
+  ck('Methodology Detailed: the second energy paragraph gives the weeks, the period, the errors and the rule, all read from the factors file',ps[1].startsWith('Έλεγχος εκτός δείγματος και επαναβαθμονόμηση.') && ps[1].includes(F.Weeks.Used+' εβδομάδες') && ps[1].includes('('+fr+' – '+to6+')') && ps[1].includes(F.Fit.RmsGWh.toFixed(1).replace('.',',')+' GWh') && ps[1].includes('('+F.Fit.LeaveOneOutRmsGWh.toFixed(1).replace('.',',')+' GWh') && /δύο συνεχόμενες εβδομάδες/.test(ps[1]),ps[1].slice(0,200));
+  ck('…and the live status: the number of out-of-sample weeks so far and the largest difference',new RegExp('Μέχρι σήμερα: '+P.ent.Weeks.filter(w=>Date.parse(w.StartLocal+'T00:00:00Z')>c1 && [1,2,3,4,5,6,7].every(k=>P.fi[new Date(Date.parse(w.StartLocal+'T00:00:00Z')+k*864e5).toISOString().slice(0,10)]!=null)).length+' εβδομάδες εκτός δείγματος, μεγαλύτερη διαφορά [+−-]?[0-9]+,[0-9] GWh\\.').test(ps[1]),ps[1].slice(-90));
+  ck('« Όρια » says « or earlier » and no placeholder is left unfilled',/τον Δεκέμβριο \(ή νωρίτερα, αν το μοντέλο αποκλίνει δύο συνεχόμενες εβδομάδες/.test(lim) && !/\{[a-z]+\}/.test(all) && !/\{[a-z]+\}/.test(sh));
+  dO.querySelector('#mclose').click();
+  // σενάριο: οι δύο τελευταίες εβδομάδες εκτός δείγματος απέχουν > 10 GWh
+  const W=P.ent.Weeks, keep=W.map(w=>w.MWh), last=W.length-1;
+  // βάση των σεναρίων: οι 8 εβδομάδες του πίνακα παίρνουν ENTSO-E = μοντέλο (διαφορά < 1 GWh), ώστε τα σενάρια να μην εξαρτώνται από τα σημερινά δεδομένα
+  rows().forEach(r=>{const w=W.find(x=>x.IsoWeek===r.cells[0].textContent.slice(0,8)); if(w) w.MWh=num(r.cells[2].textContent)*1000});
+  const base=W.map(w=>w.MWh);
+  W[last].MWh-=20000; W[last-1].MWh-=15000; setLang(dO,'en'); setLang(dO,'el'); await sleep(150);
+  R=rows();
+  ck('scenario, two weeks in a row above 10 GWh: both differences are coloured (with a hover note) and the warning about an earlier recalibration appears',R[0].cells[3].className==='dbig' && R[1].cells[3].className==='dbig' && R[0].cells[4].className==='dbig' && /10 GWh/.test(R[0].cells[3].title) && !R[2].querySelector('.dbig') && /Δύο συνεχόμενες εβδομάδες εκτός δείγματος απέχουν πάνω από 10 GWh/.test((panel().querySelector('.oos2')||{}).textContent||''));
+  { const o2=panel().querySelector('.oos2'), nn=[...panel().querySelectorAll('p.note')].pop();
+    ck('on the phone the warning is never folded behind « Περισσότερα » (the explanatory note still is)',!!o2 && !o2.classList.contains('clp') && !(o2.nextElementSibling&&o2.nextElementSibling.classList.contains('nmore')) && nn.classList.contains('clp')); }
+  W[last-1].MWh=base[last-1]; setLang(dO,'en'); setLang(dO,'el'); await sleep(150); R=rows();
+  ck('scenario, only one week above: it is coloured, but no warning (the rule needs two in a row)',R[0].cells[3].className==='dbig' && !R[1].querySelector('.dbig') && !panel().querySelector('.oos2'));
+  W[last].MWh-=0; W[last-2].MWh-=20000; setLang(dO,'en'); setLang(dO,'el'); await sleep(150); R=rows();
+  ck('scenario, two weeks above but not in a row: no warning',R[0].cells[3].className==='dbig' && R[2].cells[3].className==='dbig' && !R[1].querySelector('.dbig') && !panel().querySelector('.oos2'));
+  const gap=W.splice(last-1,1)[0]; setLang(dO,'en'); setLang(dO,'el'); await sleep(150); R=rows();
+  ck('scenario, a missing week between two weeks above 10 GWh: they are next to each other in the table but not consecutive weeks, so no warning',R[0].cells[0].textContent.startsWith(W[W.length-1].IsoWeek) && R[1].cells[0].textContent.startsWith(W[W.length-2].IsoWeek) && R[0].cells[3].className==='dbig' && R[1].cells[3].className==='dbig' && !panel().querySelector('.oos2'));
+  W.splice(last-1,0,gap);
+  W.forEach((w,i)=>w.MWh=keep[i]); setLang(dO,'en'); await sleep(150);
+  const pe=[...dO.querySelectorAll('#t-energy .panel')].find(p=>p.querySelector('h2') && p.querySelector('h2').textContent==='ENTSO-E weekly vs model');
+  ck('English: « out of sample » badge with its hover note, the note under the table, Methodology Short',!!pe && pe.querySelector('.badge.oos').textContent==='out of sample' && /Threshold 10 GWh/.test(pe.querySelector('.badge.oos').title) && /« Out of sample »: a week after the calibration.*10 GWh/.test([...pe.querySelectorAll('p.note')].pop().textContent) && (dO.querySelector('#meth').click(),/« out of sample »: they test the model on data it has not seen; if two in a row differ by more than 10 GWh/.test(dO.querySelector('#mmc section[data-sec="energy"]').textContent)));
+  dO.querySelector('#mclose').click();
+  ck('no JS errors in the TEST 32 window',errO.length===0,errO.slice(0,2));
   }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);

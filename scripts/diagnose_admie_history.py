@@ -162,7 +162,7 @@ def raw_head(content, rows=10):
     try:
         import pandas as pd
         xls = pd.ExcelFile(io.BytesIO(content))
-        df = xls.parse(xls.sheet_names[0], header=None)
+        df = pd.read_excel(xls, sheet_name=xls.sheet_names[0], header=None)
         log(f"      φύλλα: {xls.sheet_names[:6]} | πρώτο φύλλο {df.shape[0]}×{df.shape[1]}")
         for i in range(min(rows, len(df))):
             log("      " + " | ".join(str(c)[:18] for c in list(df.iloc[i])[:8]))

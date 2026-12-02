@@ -47,7 +47,7 @@ def show_reservoir(d):
     try:
         import pandas as pd
         xls = pd.ExcelFile(io.BytesIO(content))
-        df = xls.parse(xls.sheet_names[0], header=None)
+        df = pd.read_excel(xls, sheet_name=xls.sheet_names[0], header=None)
     except Exception as e:                                    # noqa: BLE001
         log(f"      δεν διαβάζεται ως Excel ({type(e).__name__})")
         return

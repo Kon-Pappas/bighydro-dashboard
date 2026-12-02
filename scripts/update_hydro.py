@@ -213,12 +213,12 @@ def read_sheet(content, preferred):
     xls = pd.ExcelFile(io.BytesIO(content))
     names = xls.sheet_names
     if preferred is None:                      # πρώτο φύλλο, χωρίς προειδοποίηση
-        return xls.parse(names[0], header=None), names[0]
+        return pd.read_excel(xls, sheet_name=names[0], header=None), names[0]
     name = next((n for n in names if norm(n) == norm(preferred)), None)
     if name is None:
         log(f"   ! φύλλο '{preferred}' δεν βρέθηκε (υπάρχουν: {names}) - χρήση του πρώτου")
         name = names[0]
-    return xls.parse(name, header=None), name
+    return pd.read_excel(xls, sheet_name=name, header=None), name
 
 
 def log_not_found(kind, missing, labels):
@@ -533,7 +533,7 @@ def normalize_reservoir_name(v):
 def parse_reservoir(content):
     """-> ({RESERVOIR: percent}, official_total_percent|None)"""
     xls = pd.ExcelFile(io.BytesIO(content))
-    df = xls.parse(xls.sheet_names[0], header=None)
+    df = pd.read_excel(xls, sheet_name=xls.sheet_names[0], header=None)
 
     reservoirs = {}
     for _, row in df.iterrows():

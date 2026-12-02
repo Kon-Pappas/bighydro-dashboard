@@ -108,7 +108,7 @@ def _to_xlsx(df, sheet):
 def relabel_reservoir(content):
     xls = pd.ExcelFile(io.BytesIO(content))
     name = xls.sheet_names[0]
-    df = xls.parse(name, header=None)
+    df = pd.read_excel(xls, sheet_name=name, header=None)
     changed = {}
     if df.shape[1] > 1:
         for i in range(len(df)):

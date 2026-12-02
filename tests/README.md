@@ -47,6 +47,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Modal windows (TEST 31, D121).** On mobile the footer Close must span the window (44 px, bold, filled slate) and stay small at the right on the desktop; the X of the Methodology must stay on the title row on narrow screens; the Methodology heading carries the document icon in both languages; the river window keeps no X and no icon, only the footer Close.
 
+**Out-of-sample check (TEST 32, D122).** The « εκτός δείγματος » badge must sit on exactly the weeks after the calibration, be neutral and carry a hover note with the 10 GWh threshold; with the real data nothing is coloured. Scenarios change the ENTSO-E weeks in the page: two consecutive weeks above 10 GWh colour both differences and show the warning; one week, two non-adjacent weeks, or two weeks with a missing week between them, show no warning. The Methodology must explain the check in Short and Detailed, with the numbers of `energy_factors.json`, the live status and no unfilled placeholder.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 
