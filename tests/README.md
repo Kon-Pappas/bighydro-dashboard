@@ -49,6 +49,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Out-of-sample check (TEST 32, D122).** The « εκτός δείγματος » badge must sit on exactly the weeks after the calibration, be neutral and carry a hover note with the 10 GWh threshold; with the real data nothing is coloured. Scenarios change the ENTSO-E weeks in the page: two consecutive weeks above 10 GWh colour both differences and show the warning; one week, two non-adjacent weeks, or two weeks with a missing week between them, show no warning. The Methodology must explain the check in Short and Detailed, with the numbers of `energy_factors.json`, the live status and no unfilled placeholder.
 
+**Week 53 (TEST 33, D124).** One helper maps ISO week 53 to 52 for every climatology look-up; on 4 Dec 2026, whose 8-week look-ahead reaches week 53, « days of cover with inflow » must be shown. TEST 32 moves the end of the calibration back six weeks for its scenarios (after a recalibration there are no out-of-sample weeks) and checks the real file at the end: badges, the date of the last calibration and the status wording for 0 / 1 / more weeks.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 

@@ -185,7 +185,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('table has 3 group columns (Ilarionas, Polyfyto, Sfikia+Asomata) + totals',d.querySelectorAll('#t-wb table tr')[0].children.length===8,d.querySelectorAll('#t-wb table tr')[0].children.length);
   const ratioPct=Math.round(aliR.Daily.reduce((a,x)=>a+x.Qn[2],0)/aliR.Daily.reduce((a,x)=>a+x.Qn[1],0)*100);
   const nt=d.querySelector('#t-wb').textContent;
-  ck('Aliakmonas notes: pump block, Ilarionas outage, and the computed '+ratioPct+'% Asomata/Polyfyto ratio',nt.includes('Ασώματα → Σφηκιά') && nt.includes('Ιλαρίων είναι σε βλάβη') && nt.includes(ratioPct+'%'),nt.slice(nt.indexOf('κάτω λεκάνη βγαίνει'),nt.indexOf('κάτω λεκάνη βγαίνει')+90));
+  ck('Aliakmonas notes: pump block, the Ilarionas outage in the past tense (no « βλάβη », back since 14/11), and the computed '+ratioPct+'% Asomata/Polyfyto ratio',nt.includes('Ασώματα → Σφηκιά') && nt.includes('Ο Ιλαρίων δεν λειτουργούσε κανονικά από τις 12/06/2026 έως τα μέσα Νοεμβρίου 2026') && nt.includes('Από τις 14/11/2026 παράγει ξανά κάθε μέρα.') && !/βλάβη/.test(nt) && nt.includes(ratioPct+'%'),nt.slice(nt.indexOf('κάτω λεκάνη βγαίνει'),nt.indexOf('κάτω λεκάνη βγαίνει')+90));
   ck('chart count is 2, 3 legend entries are 2 for Aliakmonas',d.querySelectorAll('#t-wb svg.ch').length===2);
   wbPick(d,'acheloos');
   ck('back to Acheloos still shows its Inachos note',d.querySelector('#t-wb').textContent.includes('Ίναχος'));
@@ -833,7 +833,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('« Αναλυτική » shows the full text: 22 paragraphs and the 9 assumptions; the switch shows which view is on (aria-pressed)',mm2.querySelectorAll('p').length===22 && mm2.querySelectorAll('section[data-sec="lim"] li').length===9 && mm2.querySelector('.mseg button[data-v="long"]').getAttribute('aria-pressed')==='true');
   const det=mm2.textContent;
   ck('the Detailed text now covers what was added since: availability (1 MWh, 90 days), inflow against normal (regime, 2018–2025), the « ≥ » lower bound, days of cover, generation against previous years, inflow scenarios',['Διαθεσιμότητα μονάδων.','1 MWh','Εισροή σε σχέση με το κανονικό.','«υγρό»','Ορατή παραγωγή ως κάτω όριο.','Ημέρες κάλυψης.','Παραγωγή σε σχέση με προηγούμενα έτη.','Σενάρια εισροής.'].every(x=>det.includes(x)),['Διαθεσιμότητα','κάτω όριο'].map(x=>det.includes(x)));
-  ck('stale phrases are gone: the water balance covers six rivers, Ilarionas is described (no « βλάβη »), the factors are re-estimated « τον Δεκέμβριο »',det.includes('Ισοζύγιο νερού (έξι ποτάμια).') && !det.includes('(Αχελώος, Αλιάκμονας)') && !/βλάβη/.test(det) && !/φθινοπωρινή/.test(det) && det.includes('τον Δεκέμβριο'));
+  ck('stale phrases are gone: the water balance covers six rivers, Ilarionas is described (no « βλάβη »), the factors were last re-estimated on a date and are re-estimated « κάθε Δεκέμβριο »',det.includes('Ισοζύγιο νερού (έξι ποτάμια).') && !det.includes('(Αχελώος, Αλιάκμονας)') && !/βλάβη/.test(det) && !/φθινοπωρινή/.test(det) && /επανεκτιμήθηκαν τελευταία στις \d\d\/\d\d\/\d{4} και επανεκτιμώνται κάθε Δεκέμβριο/.test(det));
   dO.dispatchEvent(new wO.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   ck('closing returns the focus to the button that opened it',dO.querySelector('#mm').hidden && dO.activeElement===dO.querySelector('#meth'));
   ck('« Μεθοδολογία → » (desktop only: hidden below 768 px) opens the Detailed view',dO.querySelector('#mlinkb').textContent==='Μεθοδολογία →' && /\.mlink\{display:none\}/.test(css) && /@media \(min-width:768px\)\{\.mlink\{display:flex/.test(css) && (dO.querySelector('#mlinkb').click(),dO.querySelector('#mmc .mseg button.on').getAttribute('data-v')==='long'));
@@ -949,7 +949,10 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   const html=fs.readFileSync(ROOT+'/index.html','utf8'), css=(html.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'';
   ck('the threshold is one constant, 10 GWh (D19), and a coloured difference is the warning colour in bold',/var RECAL_GWH=10;/.test(html) && /td\.dbig\{color:var\(--warn\);font-weight:700\}/.test(css) && !/\.badge\.oos\{/.test(css));
   const {dm:dmO,e2:errO}=mkDom({}); const wO=await boot2(dmO), dO=wO.document; setLang(dO,'el'); await sleep(200);
-  const P=wO.__bh.P, F=P.fac, c1=Date.parse(F.Weeks.To+'T00:00:00Z');
+  const P=wO.__bh.P, F=P.fac, realTo=F.Weeks.To, EW=P.ent.Weeks;
+  // τα σενάρια χρειάζονται εβδομάδες εκτός δείγματος· μετά από κάθε βαθμονόμηση δεν υπάρχουν, οπότε μετακινούμε προσωρινά το τέλος της βαθμονόμησης 6 εβδομάδες πίσω (επαναφέρεται στο τέλος)
+  F.Weeks.To=EW[EW.length-7].StartLocal; setLang(dO,'en'); setLang(dO,'el'); await sleep(150);
+  const c1=Date.parse(F.Weeks.To+'T00:00:00Z');
   const panel=()=>[...dO.querySelectorAll('#t-energy .panel')].find(p=>p.querySelector('h2') && p.querySelector('h2').textContent==='Εβδομαδιαίο ENTSO-E έναντι μοντέλου');
   const rows=()=>[...panel().querySelectorAll('tr')].slice(1);
   const num=s=>parseFloat(s.replace(/\./g,'').replace(',','.').replace('−','-'));
@@ -964,8 +967,9 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   const to6=new Date(c1+6*864e5).toISOString().slice(0,10).split('-').reverse().join('/'), fr=F.Weeks.From.split('-').reverse().join('/');
   ck('Methodology Short explains « εκτός δείγματος » and the 10 GWh rule',/«εκτός δείγματος»: είναι ο έλεγχος του μοντέλου σε δεδομένα που δεν έχει δει· αν δύο συνεχόμενες απέχουν πάνω από 10 GWh/.test(sh));
   ck('Methodology Detailed: the second energy paragraph gives the weeks, the period, the errors and the rule, all read from the factors file',ps[1].startsWith('Έλεγχος εκτός δείγματος και επαναβαθμονόμηση.') && ps[1].includes(F.Weeks.Used+' εβδομάδες') && ps[1].includes('('+fr+' – '+to6+')') && ps[1].includes(F.Fit.RmsGWh.toFixed(1).replace('.',',')+' GWh') && ps[1].includes('('+F.Fit.LeaveOneOutRmsGWh.toFixed(1).replace('.',',')+' GWh') && /δύο συνεχόμενες εβδομάδες/.test(ps[1]),ps[1].slice(0,200));
+  ck('the leave-one-out error on the total is read from the factors file too (« ~'+F.Fit.LeaveOneOutPercentOfMean.toFixed(2).replace('.',',')+'% »), not written in the text',ps[0].includes('Σφάλμα στο σύνολο ~'+F.Fit.LeaveOneOutPercentOfMean.toFixed(2).replace('.',',')+'% (leave-one-out).') && !/0,17%/.test(all));
   ck('…and the live status: the number of out-of-sample weeks so far and the largest difference',new RegExp('Μέχρι σήμερα: '+P.ent.Weeks.filter(w=>Date.parse(w.StartLocal+'T00:00:00Z')>c1 && [1,2,3,4,5,6,7].every(k=>P.fi[new Date(Date.parse(w.StartLocal+'T00:00:00Z')+k*864e5).toISOString().slice(0,10)]!=null)).length+' εβδομάδες εκτός δείγματος, μεγαλύτερη διαφορά [+−-]?[0-9]+,[0-9] GWh\\.').test(ps[1]),ps[1].slice(-90));
-  ck('« Όρια » says « or earlier » and no placeholder is left unfilled',/τον Δεκέμβριο \(ή νωρίτερα, αν το μοντέλο αποκλίνει δύο συνεχόμενες εβδομάδες/.test(lim) && !/\{[a-z]+\}/.test(all) && !/\{[a-z]+\}/.test(sh));
+  ck('« Όρια » gives the date of the last calibration, says « every December, or earlier », keeps Ilarionas at 412 hm³, and no placeholder is left unfilled',/επανεκτιμήθηκαν τελευταία στις \d\d\/\d\d\/\d{4} και επανεκτιμώνται κάθε Δεκέμβριο \(ή νωρίτερα, αν το μοντέλο αποκλίνει δύο συνεχόμενες εβδομάδες/.test(lim) && /Ιλαρίωνα μένει 412 hm³/.test(lim) && !/\{[a-z]+\}/.test(all) && !/\{[a-z]+\}/.test(sh));
   dO.querySelector('#mclose').click();
   // σενάριο: οι δύο τελευταίες εβδομάδες εκτός δείγματος απέχουν > 10 GWh
   const W=P.ent.Weeks, keep=W.map(w=>w.MWh), last=W.length-1;
@@ -984,11 +988,30 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   const gap=W.splice(last-1,1)[0]; setLang(dO,'en'); setLang(dO,'el'); await sleep(150); R=rows();
   ck('scenario, a missing week between two weeks above 10 GWh: they are next to each other in the table but not consecutive weeks, so no warning',R[0].cells[0].textContent.startsWith(W[W.length-1].IsoWeek) && R[1].cells[0].textContent.startsWith(W[W.length-2].IsoWeek) && R[0].cells[3].className==='dbig' && R[1].cells[3].className==='dbig' && !panel().querySelector('.oos2'));
   W.splice(last-1,0,gap);
-  W.forEach((w,i)=>w.MWh=keep[i]); setLang(dO,'en'); await sleep(150);
+  W.forEach((w,i)=>w.MWh=keep[i]);
+  setLang(dO,'en'); await sleep(150);
   const pe=[...dO.querySelectorAll('#t-energy .panel')].find(p=>p.querySelector('h2') && p.querySelector('h2').textContent==='ENTSO-E weekly vs model');
   ck('English: « out of sample » badge with its hover note, the note under the table, Methodology Short',!!pe && pe.querySelector('.badge.oos').textContent==='out of sample' && /Threshold 10 GWh/.test(pe.querySelector('.badge.oos').title) && /« Out of sample »: a week after the calibration.*10 GWh/.test([...pe.querySelectorAll('p.note')].pop().textContent) && (dO.querySelector('#meth').click(),/« out of sample »: they test the model on data it has not seen; if two in a row differ by more than 10 GWh/.test(dO.querySelector('#mmc section[data-sec="energy"]').textContent)));
   dO.querySelector('#mclose').click();
+  F.Weeks.To=realTo; setLang(dO,'en'); setLang(dO,'el'); await sleep(150);
+  { const cR=Date.parse(realTo+'T00:00:00Z'), kR=EW.filter(w=>Date.parse(w.StartLocal+'T00:00:00Z')>cR && [1,2,3,4,5,6,7].every(k=>P.fi[new Date(Date.parse(w.StartLocal+'T00:00:00Z')+k*864e5).toISOString().slice(0,10)]!=null)).length;
+    const nb=rows().filter(r=>r.querySelector('.badge')).length;
+    dO.querySelector('#meth').click(); await sleep(10); dO.querySelector('#mmc .mseg button[data-v="long"]').click(); await sleep(10);
+    const p1=[...dO.querySelectorAll('#mmc section[data-sec="energy"] p')][1].textContent, gen=F.Generated.slice(0,10).split('-').reverse().join('/');
+    const want=kR===0?'Δεν υπάρχει ακόμα εβδομάδα εκτός δείγματος: η πρώτη θα είναι η επόμενη που θα δημοσιεύσει το ENTSO-E.':kR===1?'Μέχρι σήμερα: 1 εβδομάδα εκτός δείγματος, με διαφορά':'Μέχρι σήμερα: '+kR+' εβδομάδες εκτός δείγματος, μεγαλύτερη διαφορά';
+    ck('with the real factors file: '+kR+' out-of-sample week(s), as many badges in the table, the Methodology says when the last calibration was ('+gen+') and words the status for 0 / 1 / more weeks (« '+want.slice(0,40)+'… »)',nb===Math.min(kR,8) && p1.includes('Η τελευταία βαθμονόμηση έγινε στις '+gen+'.') && p1.includes(want),p1.slice(-200));
+    dO.querySelector('#mclose').click(); }
   ck('no JS errors in the TEST 32 window',errO.length===0,errO.slice(0,2));
+  }
+  {  // TEST 33: εβδομάδα ISO 53 — η κλιματολογία της 52 (D124)
+  console.log('TEST 33: ISO week 53 uses the climatology of week 52');
+  const html=fs.readFileSync(ROOT+'/index.html','utf8');
+  ck('one helper maps week 53 to 52 and all three climatology lookups use it (cover with inflow, usual inflow, this week)',/function climWk\(ds\)\{var w=isoWk\(ds\);return w===53\?52:w\}/.test(html) && /bw\[climWk\(addDays\(d0,7\*\(k-1\)\+4\)\)\]/.test(html) && /usual=function\(k2\)\{var w2=climWk\(/.test(html) && /var wk=climWk\(S\.date\)/.test(html) && !/bw\[isoWk\(/.test(html));
+  const {dm:dmW,e2:errW}=mkDom({}); const wW=await boot2(dmW), dW=wW.document; setLang(dW,'el'); await sleep(100);
+  await wW.__bh.load('2026-12-04'); await sleep(50);
+  const ci=dW.querySelector('#t-energy [data-sect="ci"]');
+  ck('4 Dec 2026 (the 4th week ahead is week 53): « days of cover with inflow » is shown with its scenario table (it had vanished from 2 Dec)',!!ci && ci.querySelectorAll('table.cvt tr').length>=4,!!ci);
+  ck('no JS errors in the TEST 33 window',errW.length===0,errW.slice(0,2));
   }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);
