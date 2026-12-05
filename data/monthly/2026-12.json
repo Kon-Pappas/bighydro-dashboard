@@ -23,21 +23,21 @@
    "Plastiras": 243.0
   },
   "ISP_MWh": {
-   "Kremasta": 5115.9,
-   "Kastraki": 4070.3,
-   "Stratos1": 1734.0,
-   "Ilarionas": 4823.8,
-   "Polyfyto": 1835.7,
-   "Sfikia": 2243.6,
-   "Asomata": 570.3,
-   "Thesavros": 3363.9,
-   "Platanovrysi": 742.9,
-   "PAoou": 2100.4,
-   "Pournari1": 917.3,
-   "Pournari2": 83.1,
-   "Agras": 208.0,
-   "Edessaios": 104.0,
-   "Ladonas": 1673.5,
+   "Kremasta": 6396.7,
+   "Kastraki": 4620.8,
+   "Stratos1": 1914.0,
+   "Ilarionas": 5898.1,
+   "Polyfyto": 2185.7,
+   "Sfikia": 2333.6,
+   "Asomata": 651.5,
+   "Thesavros": 4248.9,
+   "Platanovrysi": 924.9,
+   "PAoou": 2550.4,
+   "Pournari1": 1017.3,
+   "Pournari2": 91.1,
+   "Agras": 260.0,
+   "Edessaios": 143.0,
+   "Ladonas": 2014.7,
    "Plastiras": 519.0
   },
   "SCADA_OtherHydro_MWh": 268.0,
@@ -45,7 +45,7 @@
   "SmallHydro_MWh": 5142.6,
   "Pump_MWh": {
    "SCADA": 4099.0,
-   "ISP": 8723.8
+   "ISP": 9716.3
   }
  },
  "Days": [
@@ -326,29 +326,29 @@
     "Plastiras": null
    },
    "ISP_MWh": {
-    "Kremasta": null,
-    "Kastraki": null,
-    "Stratos1": null,
-    "Ilarionas": null,
-    "Polyfyto": null,
-    "Sfikia": null,
-    "Asomata": null,
-    "Thesavros": null,
-    "Platanovrysi": null,
-    "PAoou": null,
-    "Pournari1": null,
-    "Pournari2": null,
-    "Agras": null,
-    "Edessaios": null,
-    "Ladonas": null,
-    "Plastiras": null
+    "Kremasta": 1280.8,
+    "Kastraki": 550.5,
+    "Stratos1": 180.0,
+    "Ilarionas": 1074.3,
+    "Polyfyto": 350.0,
+    "Sfikia": 90.0,
+    "Asomata": 81.2,
+    "Thesavros": 885.0,
+    "Platanovrysi": 182.0,
+    "PAoou": 450.0,
+    "Pournari1": 100.0,
+    "Pournari2": 8.0,
+    "Agras": 52.0,
+    "Edessaios": 39.0,
+    "Ladonas": 341.2,
+    "Plastiras": 0.0
    },
    "SCADA_OtherHydro_MWh": null,
    "SCADA_TotalHydro_MWh": null,
    "SmallHydro_MWh": null,
    "Pump_MWh": {
     "SCADA": null,
-    "ISP": null
+    "ISP": 992.5
    },
    "MCP": {
     "mean": 267.74,
@@ -358,13 +358,13 @@
     "hours": 24
    },
    "Reservoir": {
-    "official": null,
-    "mean14": null
+    "official": 40.77,
+    "mean14": 46.629
    },
    "Status": {
-    "reservoir": "missing",
+    "reservoir": "ok",
     "scada": "missing",
-    "isp": "missing",
+    "isp": "ok",
     "resmv": "missing",
     "mcp": "ok"
    }
