@@ -90,7 +90,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
     const rowTxt=[...own(d,'#t-energy table')[1].querySelectorAll('tr')].map(r=>r.textContent).find(t=>t.includes(lastW.IsoWeek))||'';
     ck('weekly table row '+lastW.IsoWeek+' shows ENTSO-E '+enGWh+' and model '+modelGWh+' GWh',rowTxt.includes(enGWh)&&rowTxt.includes(modelGWh),rowTxt);
     const oosW=Date.parse(lastW.StartLocal)>Date.parse(B.P.fac.Weeks.To); ck('weeks after the calibration period are labelled out-of-sample',!oosW||rowTxt.includes('εκτός δείγματος'),rowTxt); }
-  d.querySelector('#tabs button[data-t="kast"]').click();
+  ck('the Kastraki tab is hidden until Amfilochia (D127): 4 tab buttons, no « Καστράκι », its section hidden but still built (so it comes back with one switch)',[...d.querySelectorAll('#tabs button')].map(b=>b.getAttribute('data-t')).join()==='rivers,energy,pump,wb' && d.querySelector('#t-kast').hidden && d.querySelectorAll('#t-kast .card').length>0 && /var SHOW_KAST=false;/.test(fs.readFileSync(ROOT+'/index.html','utf8')));
   const hist=B.P.hist.map(r=>r.Reservoir.KASTRAKI), over=hist.filter(v=>v>100).length;
   const kc=[...d.querySelectorAll('#t-kast .card .val')].map(x=>x.textContent);
   ck('Kastraki days >100% = '+over+' / '+hist.length,kc[2]===over+' / '+hist.length,kc);
@@ -115,7 +115,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('English mode renders (title, river names)',d.querySelector('#ttl').textContent.includes('Hydro & Reservoir') && d.querySelector('#rg').textContent.includes('Acheloos'),d.querySelector('#ttl').textContent);
   ck('English: no untranslated placeholders {x} / undefined',!/\{[xd]\}|undefined|NaN/.test(txt()));
   setLang(d,'el'); await sleep(50);
-  ck('methodology modal opens in its Short view: 7 sections, one paragraph each (D114)',(d.querySelector('#meth').click(),d.querySelectorAll('#mmc section[data-sec]').length===7 && d.querySelectorAll('#mmc p').length===7 && !d.querySelector('#mm').hidden),d.querySelectorAll('#mmc p').length);
+  ck('methodology modal opens in its Short view: 6 sections (Kastraki hidden, D127), one paragraph each (D114)',(d.querySelector('#meth').click(),d.querySelectorAll('#mmc section[data-sec]').length===6 && !d.querySelector('#mmc section[data-sec="kast"]') && d.querySelectorAll('#mmc p').length===6 && !d.querySelector('#mm').hidden),d.querySelectorAll('#mmc p').length);
   ck('date selector lists every day that has reservoir levels, newest first, and never one without',d.querySelectorAll('#dsel option').length===B.P.idx.Days.filter(x=>B.P.fi[x.Date]!=null).length && d.querySelector('#dsel option').value===SYN_TODAY && ![...d.querySelectorAll('#dsel option')].some(o=>o.value===SYN_NORES),d.querySelectorAll('#dsel option').length);
 
   console.log('TEST 6: pump tab, per-plant estimate, Stratos 1+2');
@@ -296,7 +296,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
       const tp=tipOf(wE2), txt=tp.textContent; const ok=tp.style.display==='block' && txt.includes(sp.xl(pt[0])) && txt.includes(sp.tv(pt[1])) && txt.includes(s0.name) && !/undefined|NaN/.test(txt) && svg.querySelector('.tipline').style.display==='';
       if(!ok) badTip.push(tabName+': '+txt.slice(0,80)); }); };
   await BE.load(BE.P.idx.Days.filter(x=>x.Status&&x.Status.scada==='ok')[0].Date);
-  await visit('energy'); await visit('pump'); await visit('wb'); await visit('kast');
+  await visit('energy'); await visit('pump'); await visit('wb');   // D127: το Καστράκι είναι κρυμμένο
   BE.openRiver(1); await visit('rivers'); wE2.document.querySelector('#rclose').click();
   ck('tooltip shows the right x label and value (and series name) on '+nCharts+' charts across all tabs and the river modal',nCharts>=11 && badTip.length===0,[nCharts,badTip]);
   const svg0=wE2.document.querySelector('#t-kast svg.ch'); fireAt(wE2,svg0,svg0 && BE.CH[svg0.getAttribute('data-cid')].L+50);
@@ -307,12 +307,12 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   console.log('TEST 11: loading overlay shows the steps one by one (real pauses, no fast mode)');
   const {dm:dmS,e2:errS}=mkDom({},false); const dS=dmS.window.document; const samples=[]; const tS=Date.now();
   while(Date.now()-tS<12000){ const ov=dS.querySelector('#loading-overlay'); if(!ov){ samples.push({t:Date.now()-tS,gone:true}); break; }
-    samples.push({t:Date.now()-tS,done:[0,1,2,3,4,5].filter(i=>{const r=dS.querySelector('#ovr'+i);return r&&r.className.includes('done')}).length,ready:dS.querySelector('#ov-ready').className.includes('on')}); await sleep(60); }
+    samples.push({t:Date.now()-tS,rows:dS.querySelectorAll('#loading-overlay .lrow').length,done:[0,1,2,3,4,5].filter(i=>{const r=dS.querySelector('#ovr'+i);return r&&r.className.includes('done')}).length,ready:dS.querySelector('#ov-ready').className.includes('on')}); await sleep(60); }
   const dones=samples.filter(x=>!x.gone).map(x=>x.done), lastT=samples[samples.length-1];
   ck('the overlay stays visible long enough to read (>= 2.5 s) and then goes away',lastT.gone===true && lastT.t>=2500 && lastT.t<=11000,lastT.t);
-  ck('rows complete in order and never go backwards (0 → 6)',dones.every((v,i)=>i===0||v>=dones[i-1]) && Math.max(...dones)===6,dones.join(','));
+  ck('rows complete in order and never go backwards (0 → 5: the Kastraki row is removed while the tab is hidden, D127)',dones.every((v,i)=>i===0||v>=dones[i-1]) && Math.max(...dones)===5 && samples.filter(x=>!x.gone&&x.done>=1).every(x=>x.rows===5),dones.join(','));
   ck('at least five different intermediate states are visible to the eye',new Set(dones).size>=5,[...new Set(dones)].join(','));
-  ck('"Dashboard is ready!" lights up only after all six rows are done',samples.filter(x=>!x.gone).every(x=>!x.ready||x.done===6) && samples.some(x=>x.ready),'');
+  ck('"Dashboard is ready!" lights up only after all five rows are done',samples.filter(x=>!x.gone).every(x=>!x.ready||x.done===5) && samples.some(x=>x.ready),'');
   ck('the page behind the overlay is fully built when it disappears',dS.querySelectorAll('#rg .river').length>=6 && dS.querySelector('#sum .card .val').textContent.length>0);
   ck('overlay texts are localized (English by default)',true);
   ck('no JS errors during the slow start-up',errS.length===0,errS.slice(0,2));
@@ -329,13 +329,13 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   B.openRiver(0); d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); ck('Escape closes it',d.querySelector('#rm').hidden===true);
   B.openRiver(0); d.querySelector('#rm').dispatchEvent(new w.MouseEvent('click',{bubbles:true})); ck('clicking the dark backdrop closes it',d.querySelector('#rm').hidden===true);
   d.querySelector('#meth').click(); const mm=d.querySelector('#mmc');
-  ck('methodology modal: fixed header, the Short / Detailed switch, scrolling body, fixed footer; title « Μεθοδολογία, παραδοχές και περιορισμοί » (D114)',[...mm.children].map(c=>c.className).join(',')==='mh,mseg,mb,mf' && mm.children[0].querySelector('h2').textContent==='Μεθοδολογία, παραδοχές και περιορισμοί' && d.querySelector('#meth .lg').textContent.includes('παραδοχές'));
+  ck('methodology modal: fixed header with the Short / Detailed switch inside it, above the line (D126), scrolling body, fixed footer; title « Μεθοδολογία, παραδοχές και περιορισμοί » (D114)',[...mm.children].map(c=>c.className).join(',')==='mh,mb,mf' && mm.children[0].lastElementChild.className==='mseg' && mm.children[0].querySelector('h2').textContent==='Μεθοδολογία, παραδοχές και περιορισμοί' && d.querySelector('#meth .lg').textContent.includes('παραδοχές'));
   mm.querySelector('.mseg button[data-v="long"]').click();
-  ck('Detailed: 7 sections, the 13 earlier paragraphs plus 9 new ones (22, with « the river\'s dams (cascade) », D120, and the out-of-sample check, D122) and the 9 assumptions in « Assumptions and limits »',mm.querySelectorAll('.mb h3.mhd').length===7 && mm.querySelectorAll('.mb p').length===22 && mm.querySelectorAll('.mb section[data-sec="lim"] ul.mal li').length===9,[mm.querySelectorAll('.mb p').length,mm.querySelectorAll('.mb li').length]);
+  ck('Detailed: 6 sections (Kastraki hidden, D127), 21 paragraphs (the 22 of D122 without the Kastraki one) and the 9 assumptions in « Assumptions and limits »',mm.querySelectorAll('.mb h3.mhd').length===6 && mm.querySelectorAll('.mb p').length===21 && mm.querySelectorAll('.mb section[data-sec="lim"] ul.mal li').length===9,[mm.querySelectorAll('.mb p').length,mm.querySelectorAll('.mb li').length]);
   d.querySelector('#mclose-x').click(); ck('methodology: X closes',d.querySelector('#mm').hidden===true);
   d.querySelector('#meth').click(); d.querySelector('#mclose').click(); ck('methodology: footer Close closes',d.querySelector('#mm').hidden===true && !d.body.classList.contains('modal-open'));
   d.querySelector('#meth').click(); d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})); ck('methodology: Escape closes',d.querySelector('#mm').hidden===true);
-  ck('English: « Methodology & Assumptions » on the desktop button, « Methodology, assumptions and limitations » as the title, and the seven section names',(()=>{ setLang(dE,'en'); return true })() && (await sleep(60),true) && dE.querySelector('#meth .lg').textContent.includes('Methodology & Assumptions') && (dE.querySelector('#meth').click(),dE.querySelector('#mmc .mh h2').textContent==='Methodology, assumptions and limitations' && [...dE.querySelectorAll('#mmc h3.mhd')].map(x=>x.textContent).join('|')==='Sources and time|Rivers|Stored energy|Pumping|Water balance|Kastraki|Assumptions and limits'));
+  ck('English: « Methodology & Assumptions » on the desktop button, « Methodology, assumptions and limitations » as the title, and the six section names (no Kastraki while the tab is hidden)',(()=>{ setLang(dE,'en'); return true })() && (await sleep(60),true) && dE.querySelector('#meth .lg').textContent.includes('Methodology & Assumptions') && (dE.querySelector('#meth').click(),dE.querySelector('#mmc .mh h2').textContent==='Methodology, assumptions and limitations' && [...dE.querySelectorAll('#mmc h3.mhd')].map(x=>x.textContent).join('|')==='Sources and time|Rivers|Stored energy|Pumping|Water balance|Assumptions and limits'));
   dE.querySelector('#mclose').click();
   ck('no JS errors in the modal tests',errors.length===0 && errE.length===0,[errors.slice(0,2),errE.slice(0,2)]);
 
@@ -757,7 +757,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('the ↑ button is in the page before the script that wires it (otherwise it would never appear)',!!tb && sc.length>0 && (tb.compareDocumentPosition(sc[sc.length-1]) & 4)!==0);
   ck('Greek short labels (H02): « Ενημέρωση: », « Επόμενη: » and « Μεθοδολογία », next to the long ones for the desktop',dM.querySelector('#lu-l .sh').textContent==='Ενημέρωση:' && dM.querySelector('#nu-l .sh').textContent==='Επόμενη:' && dM.querySelector('#meth .sh').textContent==='Μεθοδολογία' && dM.querySelector('#meth .lg').textContent==='Μεθοδολογία και παραδοχές');
   ck('the pill text sits in its own span (so it can hide below 340 px) and its tooltip still names the missing sources',!!dM.querySelector('#badge .bt') && dM.querySelector('#badge').textContent.length>0);
-  ck('five tabs, the order unchanged',[...dM.querySelectorAll('#tabs button')].map(b=>b.getAttribute('data-t')).join()==='rivers,energy,pump,wb,kast');
+  ck('four tabs while Kastraki is hidden (D127), the order unchanged, and on the phone two per row (class « t4 »)',[...dM.querySelectorAll('#tabs button')].map(b=>b.getAttribute('data-t')).join()==='rivers,energy,pump,wb' && dM.querySelector('#tabs').classList.contains('t4'));
   const tabs=dM.getElementById('tabs'); let bottom=300; tabs.getBoundingClientRect=()=>({top:bottom-104,bottom:bottom,left:0,right:328,width:328,height:104});
   wM.dispatchEvent(new wM.Event('scroll')); const h0=tb.hidden; bottom=-40; wM.dispatchEvent(new wM.Event('scroll')); const h1=tb.hidden;
   let to=null; wM.scrollTo=(o)=>{to=o}; tb.click(); bottom=300; wM.dispatchEvent(new wM.Event('scroll'));
@@ -809,11 +809,11 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
     new dmO.window.MutationObserver(recs=>{recs.forEach(r=>{const el=r.target;if(r.type==='attributes'&&el.id&&/^ovr\d$/.test(el.id)){cls[el.id]=el.className;return}
       if(r.type==='childList'){const sec=el.closest&&el.closest('section[id^="t-"]');if(!sec)return;const k=sec.id.slice(2),i=K.indexOf(k);if(i<0||(k in seen))return;seen[k]=cls['ovr'+(i+1)]||'lrow'}})}).observe(d.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']})};
   obs(); const wO=await boot2(dmO), dO=wO.document;
-  ck('each tab is drawn while its loading step is already lit (« act »), not before (step lights → 20 ms → the tab is drawn → the bar fills → ✓)',['rivers','energy','pump','wb','kast'].every(k=>seen[k]==='lrow act'),seen);
+  ck('each tab is drawn while its loading step is already lit (« act »), not before (step lights → 20 ms → the tab is drawn → the bar fills → ✓)',['rivers','energy','pump','wb'].every(k=>seen[k]==='lrow act'),seen);
   const ovT=k=>dO.getElementById(k)?dO.getElementById(k).textContent:null;
   // the overlay is removed after boot; read the texts from the dictionary through a fresh, failing boot below
   const {dm:dmF,e2:errF}=mkDom({kp_lang:'el'},true,['index.json']); await sleep(1500); const dF=dmF.window.document;
-  ck('Greek overlay texts as in BESS: « Εκκίνηση », « Λήψη δεδομένων » / « Ανάγνωση δεδομένων », « Προετοιμασία προβολών » and one step per tab named after it',dF.getElementById('ov-title').textContent==='Εκκίνηση' && dF.getElementById('ov-l0').textContent==='Λήψη δεδομένων' && dF.getElementById('ov-r0').textContent==='Ανάγνωση δεδομένων' && dF.getElementById('ov-l1').textContent==='Προετοιμασία προβολών' && ['Ποτάμια','Αποθηκευμένη ενέργεια','Άντληση','Ισοζύγιο νερού','Καστράκι'].every((x,i)=>dF.getElementById('ov-r'+(i+1)).textContent===x) && !/Φόρτωση/.test(dF.getElementById('loading-overlay').textContent));
+  ck('Greek overlay texts as in BESS: « Εκκίνηση », « Λήψη δεδομένων » / « Ανάγνωση δεδομένων », « Προετοιμασία προβολών » and one step per tab named after it',dF.getElementById('ov-title').textContent==='Εκκίνηση' && dF.getElementById('ov-l0').textContent==='Λήψη δεδομένων' && dF.getElementById('ov-r0').textContent==='Ανάγνωση δεδομένων' && dF.getElementById('ov-l1').textContent==='Προετοιμασία προβολών' && ['Ποτάμια','Αποθηκευμένη ενέργεια','Άντληση','Ισοζύγιο νερού'].every((x,i)=>dF.getElementById('ov-r'+(i+1)).textContent===x) && !dF.getElementById('ov-r5') && !/Φόρτωση/.test(dF.getElementById('loading-overlay').textContent));
   const ov=dF.getElementById('loading-overlay'), rd=dF.getElementById('ov-ready');
   ck('when the data do not load the overlay STAYS, the spinner stops and the message reads « Τα δεδομένα δεν φορτώθηκαν. Ανανεώστε τη σελίδα σε λίγα λεπτά. »',!!ov && !ov.classList.contains('hide') && dF.getElementById('mainSpinner').style.animation.startsWith('none') && rd.classList.contains('err') && rd.textContent.trim()==='Τα δεδομένα δεν φορτώθηκαν. Ανανεώστε τη σελίδα σε λίγα λεπτά.',[ov&&ov.className,rd&&rd.className,rd&&rd.textContent]);
   ck('…and the page underneath is not replaced by a technical error panel',!dF.querySelector('main .panel'));
@@ -822,15 +822,15 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('reduced motion: the overlay fades in 200 ms',/@media \(prefers-reduced-motion:reduce\)\{#loading-overlay\{transition-duration:\.2s\}\}/.test(css));
   // ---- methodology
   setLang(dO,'el'); await sleep(80);
-  const secs=['gen','rivers','energy','pump','wb','kast','lim'];
+  const secs=['gen','rivers','energy','pump','wb','lim'];   // D127: χωρίς « Καστράκι » όσο το tab είναι κρυμμένο
   dO.querySelector('#meth').focus(); dO.querySelector('#meth').click(); await sleep(20); const mm=dO.querySelector('#mmc');
-  ck('Short view: a section for every tab plus « Πηγές και ώρα » and « Παραδοχές και όρια », each with a short text',secs.every(k=>{const e=mm.querySelector('section[data-sec="'+k+'"]');return e && e.querySelectorAll('p').length===1 && e.querySelector('p').textContent.length>80}));
+  ck('Short view: a section for every visible tab (no Kastraki, D127) plus « Πηγές και ώρα » and « Παραδοχές και όρια », each with a short text',!mm.querySelector('section[data-sec="kast"]') && secs.every(k=>{const e=mm.querySelector('section[data-sec="'+k+'"]');return e && e.querySelectorAll('p').length===1 && e.querySelector('p').textContent.length>80}));
   ck('the header button opens the Short view, and the X gets the focus',mm.querySelector('.mseg button.on').getAttribute('data-v')==='short' && dO.activeElement && dO.activeElement.id==='mclose-x');
   const last=mm.querySelector('#mclose'); last.focus(); dO.dispatchEvent(new wO.KeyboardEvent('keydown',{key:'Tab',bubbles:true}));
   const wrap1=dO.activeElement===mm.querySelector('#mclose-x'); dO.dispatchEvent(new wO.KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));
   ck('Tab stays inside the window (from Close it goes back to the X, and Shift+Tab the other way)',wrap1 && dO.activeElement===mm.querySelector('#mclose'));
   mm.querySelector('.mseg button[data-v="long"]').click(); const mm2=dO.querySelector('#mmc');
-  ck('« Αναλυτική » shows the full text: 22 paragraphs and the 9 assumptions; the switch shows which view is on (aria-pressed)',mm2.querySelectorAll('p').length===22 && mm2.querySelectorAll('section[data-sec="lim"] li').length===9 && mm2.querySelector('.mseg button[data-v="long"]').getAttribute('aria-pressed')==='true');
+  ck('« Αναλυτική » shows the full text: 21 paragraphs (22 without Kastraki) and the 9 assumptions; the switch shows which view is on (aria-pressed)',mm2.querySelectorAll('p').length===21 && mm2.querySelectorAll('section[data-sec="lim"] li').length===9 && mm2.querySelector('.mseg button[data-v="long"]').getAttribute('aria-pressed')==='true');
   const det=mm2.textContent;
   ck('the Detailed text now covers what was added since: availability (1 MWh, 90 days), inflow against normal (regime, 2018–2025), the « ≥ » lower bound, days of cover, generation against previous years, inflow scenarios',['Διαθεσιμότητα μονάδων.','1 MWh','Εισροή σε σχέση με το κανονικό.','«υγρό»','Ορατή παραγωγή ως κάτω όριο.','Ημέρες κάλυψης.','Παραγωγή σε σχέση με προηγούμενα έτη.','Σενάρια εισροής.'].every(x=>det.includes(x)),['Διαθεσιμότητα','κάτω όριο'].map(x=>det.includes(x)));
   ck('stale phrases are gone: the water balance covers six rivers, Ilarionas is described (no « βλάβη »), the factors were last re-estimated on a date and are re-estimated « κάθε Δεκέμβριο »',det.includes('Ισοζύγιο νερού (έξι ποτάμια).') && !det.includes('(Αχελώος, Αλιάκμονας)') && !/βλάβη/.test(det) && !/φθινοπωρινή/.test(det) && /επανεκτιμήθηκαν τελευταία στις \d\d\/\d\d\/\d{4} και επανεκτιμώνται κάθε Δεκέμβριο/.test(det));
@@ -840,7 +840,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   dO.querySelector('#mclose').click();
   setLang(dO,'en'); await sleep(100); dO.querySelector('#meth').click(); await sleep(10);
   const en=dO.querySelector('#mmc');
-  ck('English Short and Detailed: « Short » / « Detailed », seven sections, and the new paragraphs in English',en.querySelector('.mseg').textContent==='ShortDetailed' && en.querySelectorAll('section[data-sec]').length===7 && (en.querySelector('.mseg button[data-v="long"]').click(),['Unit availability.','Inflow against normal.','Days of cover.','Inflow scenarios.','Water balance (six rivers).'].every(x=>dO.querySelector('#mmc').textContent.includes(x))));
+  ck('English Short and Detailed: « Short » / « Detailed », six sections, and the new paragraphs in English',en.querySelector('.mseg').textContent==='ShortDetailed' && en.querySelectorAll('section[data-sec]').length===6 && (en.querySelector('.mseg button[data-v="long"]').click(),['Unit availability.','Inflow against normal.','Days of cover.','Inflow scenarios.','Water balance (six rivers).'].every(x=>dO.querySelector('#mmc').textContent.includes(x))));
   dO.querySelector('#mclose').click();
   dO.querySelector('#tabs button[data-t="pump"]').click(); await sleep(30); dO.querySelector('#meth').click(); await sleep(10);
   const c1=dO.querySelector('#mmc section.cur'); dO.querySelector('#mmc .mseg button[data-v="long"]').click(); const c2=dO.querySelector('#mmc section.cur');
@@ -1012,6 +1012,25 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   const ci=dW.querySelector('#t-energy [data-sect="ci"]');
   ck('4 Dec 2026 (the 4th week ahead is week 53): « days of cover with inflow » is shown with its scenario table (it had vanished from 2 Dec)',!!ci && ci.querySelectorAll('table.cvt tr').length>=4,!!ci);
   ck('no JS errors in the TEST 33 window',errW.length===0,errW.slice(0,2));
+  }
+  {  // TEST 34: ημερομηνία σε κουτάκι, Σύντομη/Αναλυτική στην κεφαλίδα, « Περισσότερα » στα Ποτάμια, 2 μονάδες + « Όλες οι μονάδες », 4 tabs (D126–D128)
+  console.log('TEST 34: boxed date on the phone, the methodology switch in the header, « More » in Rivers, two units + « All units », four tabs');
+  const html=fs.readFileSync(ROOT+'/index.html','utf8'), css=(html.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'';
+  ck('phone: the date select has its own box as in BESS/gas (#0f172a, 1 px #334155, 4 px corners, 30 px high)',/\.pill select\{max-width:none;background:#0f172a;border:1px solid #334155;border-radius:4px;padding:0 4px;height:30px\}/.test(css));
+  ck('the methodology switch spans the header row (no own margins) and four tabs sit two per row on the phone',/\.mseg\{flex:1 1 100%;display:flex;gap:4px;margin:0;/.test(css) && /nav\.tabs\.t4 button\{grid-column:span 3\}/.test(css));
+  const {dm:dmT,e2:errT}=mkDom({}); const wT=await boot2(dmT), dT=wT.document; setLang(dT,'el'); await sleep(120);
+  const longR=[...dT.querySelectorAll('#t-rivers p.note')].filter(n=>n.textContent.length>120);
+  ck('Rivers: every long note (> 120 characters) is folded with « Περισσότερα ▾ » right after it, as in the other tabs ('+longR.length+' notes)',longR.length>=1 && longR.every(n=>n.classList.contains('clp') && n.nextElementSibling && n.nextElementSibling.classList.contains('nmore')));
+  const avt=dT.querySelector('#avail table.avt'), nU=avt?avt.rows.length-1:0, bt=avt&&avt.closest('.scroll').nextElementSibling;
+  if(nU>2){
+    ck('unit availability: the first 2 units show, the other '+(nU-2)+' wait behind « Όλες οι μονάδες ('+nU+') ▾ »',avt.classList.contains('few') && [...avt.rows].slice(1,3).every(r=>!r.classList.contains('old')) && [...avt.rows].slice(3).every(r=>r.classList.contains('old')) && bt && bt.className==='mcmore' && bt.textContent==='Όλες οι μονάδες ('+nU+') ▾',bt&&bt.textContent);
+    bt.click(); const on=avt.classList.contains('all') && bt.textContent.endsWith('▴') && bt.getAttribute('aria-expanded')==='true'; bt.click();
+    ck('…the button opens and closes them (▾ / ▴, aria-expanded)',on && !avt.classList.contains('all') && bt.getAttribute('aria-expanded')==='false');
+  } else ck('unit availability: with 2 units or fewer there is no button',!bt||bt.className!=='mcmore');
+  setLang(dT,'en'); await sleep(120);
+  const avE=dT.querySelector('#avail table.avt'), btE=avE&&avE.closest('.scroll').nextElementSibling;
+  ck('English: « All units (n) ▾ »',nU<=2 || (btE && /^All units \(\d+\) ▾$/.test(btE.textContent)),btE&&btE.textContent);
+  ck('no JS errors in the TEST 34 window',errT.length===0,errT.slice(0,2));
   }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);

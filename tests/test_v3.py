@@ -203,6 +203,39 @@ os.environ.pop('START_DATE',None); os.environ.pop('END_DATE',None)
 s,e=U.get_date_range([]); check("default 4 days",(e-s).days==3)
 os.environ['START_DATE']='2026-09-16'; os.environ['END_DATE']=''
 s,e=U.get_date_range([]); check("START only -> single day",s==e==date(2026,9,16))
+# ================= RESMV «κατάρρευση» (D129, K31) =================
+print("TEST R: RESMV collapse — the 11/11 and 1/12/2026 pattern counts as missing, not as generation")
+C=U.resmv_collapse
+d1201=[96.4,97.1,95.8,98.0,103.2,99.6,92.4,97.0,18.25,3.82,0.86,0.64,0.52,0.45]+[None]*10
+v,cut=C(d1201)
+check("1/12/2026 (real values): from hour 9 every value is below 25% of the earlier median -> hours 9-24 null, 8 good hours kept",cut==9 and v[:8]==d1201[:8] and all(x is None for x in v[8:]),(cut,v[:10]))
+d1111=[52,50,48,47,49,51,50,45.1,3.7,2.2,1.9,1.5,1.4,1.2,1.1,1.0,0.9,0.8,0.7]+[None]*5
+v,cut=C(d1111); check("11/11/2026 pattern: cut at hour 9, 8 hours kept",cut==9 and sum(x is not None for x in v)==8,cut)
+norm=[60+10*np.sin(h/3) for h in range(24)]; v,cut=C(norm); check("an ordinary day (smooth, ±15%) is untouched",cut is None and v==norm)
+dip=[90]*10+[15]+[88]*13; v,cut=C(dip); check("one low hour followed by normal hours is NOT a collapse (only a run to the end of the data counts)",cut is None and v==dip)
+small=[8,7,9,8,1,0.5,0.4]+[0.3]*17; v,cut=C(small); check("a small level (median under 20 MWh) is never cut",cut is None)
+one=[95]*23+[2]; v,cut=C(one); check("a single low value at the end is not enough (at least 2 tail values)",cut is None)
+gaps=[95,None,97,96,None,94,95,96,4,None,3,2]+[None]*12; v,cut=C(gaps); check("nulls inside are ignored: cut at the first collapsing hour (9)",cut==9 and v[7]==96 and all(x is None for x in v[8:]),cut)
+check("None in -> None out",C(None)==(None,None))
+check("the thresholds are 25% and 20 MWh",U.RESMV_COLLAPSE_SHARE==0.25 and U.RESMV_COLLAPSE_MIN_MWH==20.0)
+# ολοκληρωμένη ροή: μια παλιά εγγραφή με τις λάθος τιμές ΣΒΗΝΕΤΑΙ όταν ξαναδιαβαστεί το αρχείο με την κατάρρευση
+_mr=make_resmv
+def make_resmv_collapsed():
+    kwh=[v*1000 for v in d1201[:14]]
+    df=pd.DataFrame({"ΩΡΑ":range(1,15),"ΜΥΗΣ ΕΝΕΡΓΕΙΑ KWh":kwh}); bio=io.BytesIO(); df.to_excel(bio,index=False); return bio.getvalue()
+make_resmv=make_resmv_collapsed
+U.http_get=make_fake(ALL,MCP_DOC)
+old=None
+(rec0,_),_=capture(U.process_day,D,None,{})
+for h in range(14): rec0["Hourly"][h]["SCADA_SmallHydro"]=d1201[h]          # όπως είναι σήμερα στο repo: οι λάθος τιμές 9-14 αποθηκευμένες
+(rec,_),lg=capture(U.process_day,D,copy.deepcopy(rec0),{})
+H=rec["Hourly"]
+check("pipeline: the stored wrong values of hours 9-14 are erased (replace), hours 1-8 kept, and the log says so",[H[h]["SCADA_SmallHydro"] for h in range(8)]==d1201[:8] and all(H[h]["SCADA_SmallHydro"] is None for h in range(8,24)) and "κατάρρευση τιμών από την ώρα 9" in lg,[H[h]["SCADA_SmallHydro"] for h in range(6,12)])
+check("pipeline: RESMV status is « partial » (8 of 24)",rec["Meta"]["Status"]["resmv"]=="partial",rec["Meta"].get("Status"))
+make_resmv=_mr
+(rec2,_),lg2=capture(U.process_day,D,copy.deepcopy(rec0),{})
+check("pipeline: an ordinary RESMV file changes nothing in the rule (no log line)","κατάρρευση" not in lg2 and rec2["Hourly"][20]["SCADA_SmallHydro"]==44.0,rec2["Hourly"][20]["SCADA_SmallHydro"])
+
 print(f"\n{PASS} passed, {FAIL} failed")
 if __name__ == "__main__":
     sys.exit(1 if FAIL else 0)

@@ -51,6 +51,10 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Week 53 (TEST 33, D124).** One helper maps ISO week 53 to 52 for every climatology look-up; on 4 Dec 2026, whose 8-week look-ahead reaches week 53, « days of cover with inflow » must be shown. TEST 32 moves the end of the calibration back six weeks for its scenarios (after a recalibration there are no out-of-sample weeks) and checks the real file at the end: badges, the date of the last calibration and the status wording for 0 / 1 / more weeks.
 
+**Hub alignment, hidden Kastraki, Rivers on the phone (TEST 34, D126–D128).** The boxed date on the phone, the Methodology switch inside the header, four tabs (2+2 on the phone), long Rivers notes folded, and the unit-availability cards: 2 visible and « Όλες οι μονάδες (n) ▾ » / « All units (n) ▾ » for the rest. Earlier tests now expect four tabs, five loading rows, and six Methodology sections while `SHOW_KAST` is false.
+
+**RESMV collapse (test_v3.py, TEST R, D129).** The real 1 Dec values and the 11 Nov pattern are cut from hour 9; an ordinary day, a single low hour, a low level and a single low last value are not; through `process_day` the stored wrong values are erased and the status becomes « partial ».
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 

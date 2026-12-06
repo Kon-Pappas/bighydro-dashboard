@@ -515,6 +515,29 @@ def _resmv_series(content, d=None):
     return nan_to_none_list(arr / 1000.0), extra / 1000.0       # kWh -> MWh
 
 
+RESMV_COLLAPSE_SHARE = 0.25      # D129 (K31): «κατάρρευση» = όλες οι επόμενες τιμές < 25% του διαμέσου των προηγούμενων ωρών
+RESMV_COLLAPSE_MIN_MWH = 20.0    # ...μόνο όταν ο διάμεσος των προηγούμενων είναι πάνω από 20 MWh (η ΜΥΗΣ δεν πέφτει τόσο μέσα σε μια ώρα)
+
+
+def resmv_collapse(series):
+    """-> (σειρά, πρώτη ώρα κατάρρευσης 1..24 ή None). Ο ΑΔΜΗΕ δημοσίευσε (11/11 και 1/12/2026) αρχεία RESMV όπου από μια ώρα
+    και μετά οι τιμές «καταρρέουν» (π.χ. 97 → 18 → 3,8 → 0,45 MWh) και μετά σταματούν. Από την ώρα h και μετά, αν ΟΛΕΣ οι τιμές
+    που υπάρχουν (τουλάχιστον 2) είναι κάτω από το 25% του διαμέσου των ωρών 1..h−1 (τουλάχιστον 3 τιμές, διάμεσος > 20 MWh),
+    οι ώρες h..24 γίνονται null: «λείπουν», όχι πραγματική παραγωγή."""
+    if series is None:
+        return series, None
+    v = list(series)
+    for h in range(3, len(v)):
+        prev = [x for x in v[:h] if x is not None]
+        tail = [x for x in v[h:] if x is not None]
+        if len(prev) < 3 or len(tail) < 2:
+            continue
+        med = float(np.median(prev))
+        if med > RESMV_COLLAPSE_MIN_MWH and all(x < RESMV_COLLAPSE_SHARE * med for x in tail):
+            return v[:h] + [None] * (len(v) - h), h + 1
+    return v, None
+
+
 def parse_resmv(content, d=None):
     """-> [24] MWh ή None"""
     return _resmv_series(content, d)[0]
@@ -893,7 +916,10 @@ def process_day(d, existing, isp_cache=None, only=None):
     if content:
         try:
             series, ex = parse_resmv_ex(content, d)
-            touched |= apply_series(rows, "SCADA_SmallHydro", series, replace)
+            series, cut = resmv_collapse(series)
+            if cut:
+                log(f"   ! RESMV: κατάρρευση τιμών από την ώρα {cut} (όλες < 25% των προηγούμενων)· οι ώρες {cut}-24 μετρούν ως «λείπουν» (D129)")
+            touched |= apply_series(rows, "SCADA_SmallHydro", series, replace or bool(cut))   # η κατάρρευση ΣΒΗΝΕΙ τις παλιές λάθος τιμές
             extras.pop("SCADA_SmallHydro", None)
             if ex:
                 extras["SCADA_SmallHydro"] = round(ex, 3)
