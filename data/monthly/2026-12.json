@@ -42,7 +42,7 @@
   },
   "SCADA_OtherHydro_MWh": 268.0,
   "SCADA_TotalHydro_MWh": 47719.0,
-  "SmallHydro_MWh": 9120.4,
+  "SmallHydro_MWh": 9095.8,
   "Pump_MWh": {
    "SCADA": 4099.0,
    "ISP": 12637.5
@@ -89,7 +89,7 @@
    },
    "SCADA_OtherHydro_MWh": 34.0,
    "SCADA_TotalHydro_MWh": 13474.0,
-   "SmallHydro_MWh": 804.6,
+   "SmallHydro_MWh": 780.0,
    "Pump_MWh": {
     "SCADA": 1110.0,
     "ISP": 1960.0
