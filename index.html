@@ -166,7 +166,12 @@ body.modal-open{overflow:hidden}
 /* D116: στον υπολογιστή τα tabs μοιράζονται ισόποσα όλο το πλάτος */
 @media (min-width:768px){nav.tabs{gap:0}nav.tabs button{flex:1 1 0;text-align:center;padding:0 4px 10px}}
 /* D119: κινητό μόνο — διακόπτης κομματιών (όπως ο διακόπτης ποταμών), « Περισσότερα », κάρτες ανά δύο, συμπτυγμένα σενάρια */
-.ssw,.nmore,.cvmore{display:none}
+.nmore,.cvmore{display:none}
+/* D130: οι διακόπτες κομματιών (Αποθηκευμένη ενέργεια, Άντληση) και ο διακόπτης Σφηκιά/Θησαυρός ισχύουν και στον υπολογιστή */
+.ssw{display:flex;gap:4px;background:rgba(15,23,42,.6);border:1px solid #334155;border-radius:12px;padding:4px;margin:0 0 16px}
+.ssw button{flex:1 1 0;background:transparent;border:0;border-radius:8px;min-height:38px;padding:6px 10px;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer}
+.ssw button:hover{color:var(--ink)}.ssw button.on{background:#334155;color:#c4b5fd;font-weight:600}.ssw button[hidden]{display:none}
+[data-sv].svh,.panel.plh{display:none}
 @media (max-width:767px){
  .ssw{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(15,23,42,.6);border:1px solid #334155;border-radius:12px;padding:4px;margin:0 0 12px}
  .ssw button{background:transparent;border:0;border-radius:8px;min-height:36px;padding:4px 6px;color:var(--mut);font-size:13px;font-weight:500;line-height:1.15;text-align:center}
@@ -742,7 +747,7 @@ function pshSection(){
       ms.map(function(m){var a=mo[m],z=function(v,d){return Math.abs(v)<0.5*Math.pow(10,-d)?'–':nf(v,d)};return '<tr><td>'+m+(part(m)?'*':'')+'</td><td>'+z(a.Q,0)+'</td><td>'+z(a.P,0)+'</td><td>'+(a.Q>0?(a.P*100/a.Q<0.5?'–':nf(a.P/a.Q*100,0)+'%'):'—')+'</td><td>'+(a.Q>0?nf((a.Ql+a.P)/a.Q,2):'—')+'</td><td>'+(hasUp&&a.Q>0?nf((a.Qu+a.P)/a.Q,2):'—')+'</td><td>'+z(a.Ep/1000,1)+'</td></tr>'}).join('')+'</table></div></div>'});
   h+=notes.map(function(k){return '<p class="note">'+t(k,{a:nf(PS.SFIKIA?PS.SFIKIA.CycleFactor:null,2),b:nf(PS.THESAVROS?PS.THESAVROS.CycleFactor:null,2)})+'</p>'}).join('')+(anyPartial?'<p class="note">'+t('w_partial')+'</p>':'');
   return h}
-// D119: διακόπτες κομματιών (μόνο στο κινητό), « Περισσότερα » στις μεγάλες επεξηγήσεις και συμπτυγμένα σενάρια
+// D119/D130: διακόπτες κομματιών (κινητό και, από D130, υπολογιστής), « Περισσότερα » στις μεγάλες επεξηγήσεις και συμπτυγμένα σενάρια
 S.sv={energy:'stock',pump:'pump'};S.pl='SFIKIA';
 function svSwitch(tab,keys){return '<div class="ssw" data-sw="'+tab+'" role="group">'+keys.map(function(k){return '<button type="button" data-k="'+k+'">'+t('sv_'+k)+'</button>'}).join('')+'</div>'}
 function svApply(tab){var el=$('#t-'+tab);if(!el)return;var g=[].slice.call(el.querySelectorAll(':scope > [data-sv]')),has=function(x){return x.children.length>0};

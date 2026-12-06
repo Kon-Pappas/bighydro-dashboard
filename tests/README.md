@@ -55,6 +55,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **RESMV collapse (test_v3.py, TEST R, D129).** The real 1 Dec values and the 11 Nov pattern are cut from hour 9; an ordinary day, a single low hour, a low level and a single low last value are not; through `process_day` the stored wrong values are erased and the status becomes « partial ».
 
+**Desktop sub-views (TEST 35, D130).** The part switch is the first element of *Stored energy* and *Pumping*, one part shows at a time, each button marks itself, the Sfikia / Thesavros switch changes the plant, the choices stay when the day changes, and the English labels are right. TEST 29 now checks that the switches have their desktop style at the top level while « More » stays phone-only.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 

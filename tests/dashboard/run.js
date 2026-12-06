@@ -873,7 +873,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   console.log('TEST 29: mobile sub-views — Stored energy (4 parts) and Pumping (2 parts + plant switch), « More » on long notes, compact scenarios');
   const html=fs.readFileSync(ROOT+'/index.html','utf8'), css=(html.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'';
   const top=css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,'');
-  ck('desktop: the switches and the « More » / « All figures » buttons are hidden, and nothing is hidden by the sub-views (all parts show as before)',/\.ssw,\.nmore,\.cvmore\{display:none\}/.test(top) && !/\.svh/.test(top) && !/\.clp/.test(top));
+  ck('desktop: « More » / « All figures » stay phone-only; the part switches and the Sfikia/Thesavros switch work on every screen since D130 (flex row, 38 px buttons, the chosen one slate with violet text), long notes are not folded',/\.nmore,\.cvmore\{display:none\}/.test(top) && /\.ssw\{display:flex;gap:4px;[^}]*\}/.test(top) && /\.ssw button\{flex:1 1 0;[^}]*min-height:38px/.test(top) && /\.ssw button\.on\{background:#334155;color:#c4b5fd;font-weight:600\}/.test(top) && /\[data-sv\]\.svh,\.panel\.plh\{display:none\}/.test(top) && !/\.clp/.test(top));
   ck('mobile: a part not chosen and a plant not chosen are hidden; long notes are cut to 2 lines until opened',/\[data-sv\]\.svh,\.panel\.plh\{display:none\}/.test(css) && /p\.note\.clp:not\(\.open\),\.trendline\.clp:not\(\.open\)\{display:-webkit-box;-webkit-line-clamp:2/.test(css));
   ck('mobile: summary cards two per row in these tabs (an odd last card spans the row), scenario rows keep the name and the days until « All figures »',/#t-energy \.cards,#t-pump \.cards\{grid-template-columns:1fr 1fr/.test(css) && /:last-child:nth-child\(odd\)\{grid-column:1\/-1\}/.test(css) && /table\.cvt\.mc:not\(\.cvall\) td:nth-child\(2\)/.test(css));
   const {dm:dmS,e2:errS}=mkDom({}); const wS=await boot2(dmS), dS=wS.document; setLang(dS,'el'); await sleep(80);
@@ -1031,6 +1031,23 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   const avE=dT.querySelector('#avail table.avt'), btE=avE&&avE.closest('.scroll').nextElementSibling;
   ck('English: « All units (n) ▾ »',nU<=2 || (btE && /^All units \(\d+\) ▾$/.test(btE.textContent)),btE&&btE.textContent);
   ck('no JS errors in the TEST 34 window',errT.length===0,errT.slice(0,2));
+  }
+  {  // TEST 35: υποκατηγορίες και στον υπολογιστή (D130)
+  console.log('TEST 35: desktop sub-views in Stored energy and Pumping, and the Sfikia / Thesavros switch');
+  const {dm:dmK,e2:errK}=mkDom({}); const wK=await boot2(dmK), dK=wK.document; setLang(dK,'el'); await sleep(120);
+  const parts=tb=>[...dK.querySelectorAll('#t-'+tb+' > [data-sv]')].filter(x=>x.children.length);
+  const vis=tb=>parts(tb).filter(x=>!x.classList.contains('svh')).map(x=>x.getAttribute('data-sv'));
+  ck('Stored energy: the switch « Απόθεμα · Παραγωγή · Ημέρες κάλυψης · Έλεγχος μοντέλου » sits first in the tab and one part shows at a time (stock first)',dK.querySelector('#t-energy').firstElementChild.matches('.ssw[data-sw="energy"]') && [...dK.querySelectorAll('#t-energy .ssw[data-sw] button')].map(b=>b.textContent).join(' · ')==='Απόθεμα · Παραγωγή · Ημέρες κάλυψης · Έλεγχος μοντέλου' && vis('energy').join()==='stock');
+  const okE=['gen','cover','model','stock'].every(k=>{dK.querySelector('#t-energy .ssw[data-sw] button[data-k="'+k+'"]').click();const b=dK.querySelector('#t-energy .ssw[data-sw] button[data-k="'+k+'"]');return vis('energy').join()===k && b.className==='on' && b.getAttribute('aria-pressed')==='true'});
+  ck('…each button shows only its part and marks itself (on, aria-pressed)',okE);
+  ck('Pumping: « Άντληση · Αντλησιοταμίευση », pumping first; on « Αντλησιοταμίευση » only one plant panel shows, Sfikia first',dK.querySelector('#t-pump').firstElementChild.matches('.ssw[data-sw="pump"]') && vis('pump').join()==='pump' && (dK.querySelector('#t-pump .ssw[data-sw] button[data-k="psh"]').click(),vis('pump').join()==='psh') && [...dK.querySelectorAll('#t-pump .panel[data-pl]')].filter(p=>!p.classList.contains('plh')).map(p=>p.getAttribute('data-pl')).join()==='SFIKIA');
+  dK.querySelector('#t-pump .ssw[data-pl-sw] button[data-pl="THESAVROS"]').click();
+  ck('…the Sfikia / Thesavros switch changes the plant shown',[...dK.querySelectorAll('#t-pump .panel[data-pl]')].filter(p=>!p.classList.contains('plh')).map(p=>p.getAttribute('data-pl')).join()==='THESAVROS' && dK.querySelector('#t-pump .ssw[data-pl-sw] button[data-pl="THESAVROS"]').className==='on');
+  await wK.__bh.load('2026-12-01'); await sleep(50);
+  ck('the chosen part and plant stay when the day changes',vis('pump').join()==='psh' && [...dK.querySelectorAll('#t-pump .panel[data-pl]')].filter(p=>!p.classList.contains('plh')).map(p=>p.getAttribute('data-pl')).join()==='THESAVROS');
+  setLang(dK,'en'); await sleep(120);
+  ck('English labels: « Stock · Generation · Days of cover · Model check » and « Pumping · Pumped storage »',[...dK.querySelectorAll('#t-energy .ssw[data-sw] button')].map(b=>b.textContent).join(' · ')==='Stock · Generation · Days of cover · Model check' && [...dK.querySelectorAll('#t-pump .ssw[data-sw] button')].map(b=>b.textContent).join(' · ')==='Pumping · Pumped storage');
+  ck('no JS errors in the TEST 35 window',errK.length===0,errK.slice(0,2));
   }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);
