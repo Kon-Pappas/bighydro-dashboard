@@ -2,7 +2,7 @@
  "Schema": 3,
  "Month": "2026-12",
  "Clock": "Hourly rows use Greek local time (Europe/Athens): H01 = 00:00-01:00 local. SCADA and RESMV are published on this clock. ISP and MCP are published on market (CET) time and are shifted +1 h by the pipeline.",
- "DaysCount": 6,
+ "DaysCount": 7,
  "Totals": {
   "SCADA_MWh": {
    "Kremasta": 9386.0,
@@ -23,29 +23,29 @@
    "Plastiras": 243.0
   },
   "ISP_MWh": {
-   "Kremasta": 7368.9,
-   "Kastraki": 5428.6,
-   "Stratos1": 2229.0,
-   "Ilarionas": 6902.6,
-   "Polyfyto": 2391.9,
-   "Sfikia": 2443.6,
-   "Asomata": 731.5,
-   "Thesavros": 4788.9,
-   "Platanovrysi": 1107.0,
-   "PAoou": 3156.6,
-   "Pournari1": 1130.8,
-   "Pournari2": 101.0,
-   "Agras": 312.0,
-   "Edessaios": 182.0,
-   "Ladonas": 2395.2,
-   "Plastiras": 519.0
+   "Kremasta": 9859.1,
+   "Kastraki": 7727.1,
+   "Stratos1": 3427.8,
+   "Ilarionas": 7911.1,
+   "Polyfyto": 3678.3,
+   "Sfikia": 4404.8,
+   "Asomata": 1283.4,
+   "Thesavros": 6767.9,
+   "Platanovrysi": 1694.6,
+   "PAoou": 4554.1,
+   "Pournari1": 2282.3,
+   "Pournari2": 220.2,
+   "Agras": 364.0,
+   "Edessaios": 221.0,
+   "Ladonas": 2857.2,
+   "Plastiras": 737.5
   },
   "SCADA_OtherHydro_MWh": 268.0,
   "SCADA_TotalHydro_MWh": 47719.0,
   "SmallHydro_MWh": 9095.8,
   "Pump_MWh": {
    "SCADA": 4099.0,
-   "ISP": 12637.5
+   "ISP": 14816.9
   }
  },
  "Days": [
@@ -427,6 +427,70 @@
    },
    "Status": {
     "reservoir": "ok",
+    "scada": "missing",
+    "isp": "ok",
+    "resmv": "missing",
+    "mcp": "ok"
+   }
+  },
+  {
+   "Date": "2026-12-07",
+   "SCADA_MWh": {
+    "Kremasta": null,
+    "Kastraki": null,
+    "Stratos1": null,
+    "Ilarionas": null,
+    "Polyfyto": null,
+    "Sfikia": null,
+    "Asomata": null,
+    "Thesavros": null,
+    "Platanovrysi": null,
+    "PAoou": null,
+    "Pournari1": null,
+    "Pournari2": null,
+    "Agras": null,
+    "Edessaios": null,
+    "Ladonas": null,
+    "Plastiras": null
+   },
+   "ISP_MWh": {
+    "Kremasta": 2490.2,
+    "Kastraki": 2298.5,
+    "Stratos1": 1198.8,
+    "Ilarionas": 1008.5,
+    "Polyfyto": 1286.4,
+    "Sfikia": 1961.2,
+    "Asomata": 551.9,
+    "Thesavros": 1979.0,
+    "Platanovrysi": 587.6,
+    "PAoou": 1397.5,
+    "Pournari1": 1151.5,
+    "Pournari2": 119.2,
+    "Agras": 52.0,
+    "Edessaios": 39.0,
+    "Ladonas": 462.0,
+    "Plastiras": 218.5
+   },
+   "SCADA_OtherHydro_MWh": null,
+   "SCADA_TotalHydro_MWh": null,
+   "SmallHydro_MWh": null,
+   "Pump_MWh": {
+    "SCADA": null,
+    "ISP": 2179.4
+   },
+   "MCP": {
+    "mean": 319.29,
+    "min": 184.47,
+    "max": 559.82,
+    "negative_hours": 0,
+    "hours": 24
+   },
+   "Reservoir": {
+    "official": null,
+    "mean14": null
+   },
+   "Status": {
+    "reservoir": "missing",
     "scada": "missing",
     "isp": "ok",
     "resmv": "missing",
