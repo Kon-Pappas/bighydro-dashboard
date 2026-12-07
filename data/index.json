@@ -20,34 +20,34 @@
    "Date": "2026-12-06",
    "Status": {
     "reservoir": "ok",
-    "scada": "missing",
+    "scada": "ok",
     "isp": "ok",
-    "resmv": "missing",
+    "resmv": "ok",
     "mcp": "ok"
    },
-   "Updated": "2026-12-06T09:16:29+0200"
+   "Updated": "2026-12-07T12:49:24+0200"
   },
   {
    "Date": "2026-12-05",
    "Status": {
     "reservoir": "ok",
-    "scada": "missing",
+    "scada": "ok",
     "isp": "ok",
     "resmv": "ok",
     "mcp": "ok"
    },
-   "Updated": "2026-12-06T12:20:56+0200"
+   "Updated": "2026-12-07T12:48:58+0200"
   },
   {
    "Date": "2026-12-04",
    "Status": {
     "reservoir": "ok",
-    "scada": "missing",
+    "scada": "ok",
     "isp": "ok",
     "resmv": "ok",
     "mcp": "ok"
    },
-   "Updated": "2026-12-05T13:31:26+0200"
+   "Updated": "2026-12-07T12:48:42+0200"
   },
   {
    "Date": "2026-12-03",
