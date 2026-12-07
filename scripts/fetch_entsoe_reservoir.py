@@ -172,8 +172,13 @@ def fetch(start, end):
         return None
     if reason:
         log(f"   - ENTSO-E: χωρίς δεδομένα ({reason[:200]})")
+        NO_DATA[0] = True
         return None
     return weeks, info
+
+
+NO_DATA = [False]        # D131: η τελευταία απάντηση ήταν «χωρίς δεδομένα» (όχι σφάλμα)
+SHORT_WINDOW_DAYS = 14   # σε χειροκίνητο παράθυρο μικρότερο από δύο εβδομάδες, «χωρίς δεδομένα» είναι αναμενόμενο (εβδομαδιαία σειρά)
 
 
 def load():
@@ -314,6 +319,9 @@ def main():
     log(f"ENTSO-E weekly reservoir: {start} -> {end}")
     res = fetch(start, end)
     if res is None:
+        if NO_DATA[0] and (end - start).days < SHORT_WINDOW_DAYS:
+            log(f"   (παράθυρο {(end - start).days + 1} ημερών χωρίς αρχή εβδομάδας: αναμενόμενο για εβδομαδιαία σειρά, δεν είναι σφάλμα)")
+            return 0
         return 1
     weeks, _ = res
     if not weeks:

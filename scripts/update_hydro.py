@@ -163,20 +163,35 @@ def norm(v):
     return re.sub(r"\s+", " ", s.upper()).strip()
 
 
-def http_get(url, params=None, tries=3, what="", use_session=True):
+ADMIE_PAUSE = 1.0            # D131: παύση πριν από κάθε αίτημα στον ΑΔΜΗΕ (από 3–4/12/2026 απορρίπτει αιτήματα που φεύγουν «κολλητά»)
+RETRY_WAITS = (3, 6, 10)     # αναμονή πριν από την 2η/3η/4η προσπάθεια σε 429 / 5xx / σφάλμα δικτύου
+_last_admie = [0.0]
+
+
+def http_get(url, params=None, tries=4, what="", use_session=True):
+    """GET με επαναλήψεις σε 5xx, σε 429 («πάρα πολλά αιτήματα», με σεβασμό του Retry-After έως 30 s) και σε σφάλματα δικτύου.
+    Προς τον ΑΔΜΗΕ κρατά τουλάχιστον ADMIE_PAUSE δευτερόλεπτα από το προηγούμενο αίτημα (D131)."""
     for attempt in range(1, tries + 1):
+        if BASE_URL in url:
+            wait = ADMIE_PAUSE - (time.time() - _last_admie[0])
+            if wait > 0:
+                time.sleep(wait)
+            _last_admie[0] = time.time()
         try:
             getter = session.get if use_session else requests.get
             r = getter(url, params=params, timeout=TIMEOUT, allow_redirects=True)
-            if r.status_code >= 500 and attempt < tries:
-                log(f"   ! {what}: HTTP {r.status_code}, προσπάθεια {attempt}/{tries}")
-                time.sleep(2 * attempt)
+            if (r.status_code >= 500 or r.status_code == 429) and attempt < tries:
+                ra = r.headers.get("Retry-After", "") if getattr(r, "headers", None) is not None else ""
+                w = min(30, int(ra)) if str(ra).isdigit() else RETRY_WAITS[min(attempt, len(RETRY_WAITS)) - 1]
+                log(f"   ! {what}: HTTP {r.status_code}, προσπάθεια {attempt}/{tries}, αναμονή {w} s")
+                time.sleep(w)
                 continue
             return r
         except requests.RequestException as e:
             # ΜΗΝ τυπώνεις το exception: μπορεί να περιέχει URL με token.
             log(f"   ! {what}: {type(e).__name__}, προσπάθεια {attempt}/{tries}")
-            time.sleep(2 * attempt)
+            if attempt < tries:
+                time.sleep(RETRY_WAITS[min(attempt, len(RETRY_WAITS)) - 1])
     return None
 
 
@@ -283,7 +298,7 @@ def fetch_admie_file(category, d):
     r = http_get(API_FILES, params={"dateStart": ds, "dateEnd": ds, "FileCategory": category},
                  what=f"ADMIE {category}")
     if r is None or r.status_code != 200:
-        log(f"   - {category}: το API δεν απάντησε σωστά")
+        log(f"   - {category}: το API δεν απάντησε σωστά ({'χωρίς απάντηση' if r is None else 'HTTP ' + str(r.status_code)})")
         return None
     try:
         data = r.json()

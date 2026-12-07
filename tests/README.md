@@ -57,6 +57,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Desktop sub-views (TEST 35, D130).** The part switch is the first element of *Stored energy* and *Pumping*, one part shows at a time, each button marks itself, the Sfikia / Thesavros switch changes the plant, the choices stay when the day changes, and the English labels are right. TEST 29 now checks that the switches have their desktop style at the top level while « More » stays phone-only.
 
+**Requests to ADMIE (test_http_retry.py, D131).** A 429 is retried after 3 s, `Retry-After` is respected up to 30 s, four 429 give up after waits of 3, 6, 10 s, 5xx and network errors are retried, a 404 is not; two ADMIE requests back to back are spaced by about 1 s, other sites are not; the log names the HTTP code; end to end a 429 on the list still fetches the file. ENTSO-E: « no data » over a one-day manual window exits 0, over a long window or on a real failure exits 1.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 
