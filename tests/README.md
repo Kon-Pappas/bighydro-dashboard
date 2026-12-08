@@ -59,6 +59,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Requests to ADMIE (test_http_retry.py, D131).** A 429 is retried after 3 s, `Retry-After` is respected up to 30 s, four 429 give up after waits of 3, 6, 10 s, 5xx and network errors are retried, a 404 is not; two ADMIE requests back to back are spaced by about 1 s, other sites are not; the log names the HTTP code; end to end a 429 on the list still fetches the file. ENTSO-E: « no data » over a one-day manual window exits 0, over a long window or on a real failure exits 1.
 
+**Head term (test_head_model.py and TEST 36, D132).** The design is `[cascade(V) | cascade(V²/capacity)]`; per-river energy adds up to the model total; on synthetic data where a hm³ is worth more higher up, the head model reproduces the totals and the constant model cannot; `build_energy_climatology.py` uses the head term (and plain numbers still work); the real file is schema 2 with a head term for every dam. In the page, the stock of the latest day equals Σ V·(constant + head·V/capacity) and the calibration's own total, a file without the head term still works linearly, and the Methodology explains the head.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 

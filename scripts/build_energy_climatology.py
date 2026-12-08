@@ -233,7 +233,9 @@ def equivalent_inflow(fill, gen_total_daily, pump_back, factors, caps, dams, fir
             if x is None or (caps[k] >= 100 and x == 0.0):
                 ok = False
                 break
-            v += factors[k] * x / 100.0 * caps[k]
+            vol = x / 100.0 * caps[k]
+            fl, fq = factors[k] if isinstance(factors[k], tuple) else (factors[k], 0.0)
+            v += vol * (fl + fq * vol / caps[k])            # D132: η αξία κάθε hm³ μεγαλώνει με τη στάθμη
         if ok:
             stock[d] = v / 1000.0
         d += timedelta(days=1)
@@ -254,7 +256,7 @@ def main():
     if not meta or not ef:
         log("Λείπει το data/reservoirs.json ή το data/energy_factors.json")
         return 1
-    factors = {k: float(v["EnergyMWhPerHm3"]) for k, v in (ef.get("Factors") or {}).items()}
+    factors = {k: (float(v["EnergyMWhPerHm3"]), float(v.get("HeadTermMWhPerHm3") or 0.0)) for k, v in (ef.get("Factors") or {}).items()}   # D132: (γραμμικός, ύψους)
     caps = {k: float(v["CapacityHm3"]) for k, v in meta["Reservoirs"].items()}
     dams = [k for k in meta["Reservoirs"] if k != "P_AOOU" and k in factors]
     stock_units = [u for k in dams for u in meta["Reservoirs"][k]["Units"]]

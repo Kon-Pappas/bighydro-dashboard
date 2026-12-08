@@ -1,183 +1,213 @@
 {
- "Schema": 1,
- "Generated": "2026-12-04T11:37:44+0200",
- "Method": "e_i = άθροισμα συντελεστών k_j των σταθμών κατάντη (συμπεριλαμβανομένου του i). k_j από NNLS στα εβδομαδιαία ENTSO-E.",
+ "Schema": 2,
+ "Generated": "2026-12-08T22:14:51+0200",
+ "Model": "cascade+head",
+ "Method": "Ενέργεια φράγματος i = V_i·(EnergyMWhPerHm3_i + HeadTermMWhPerHm3_i·V_i/CapacityHm3_i) (D132: η αξία κάθε hm³ μεγαλώνει με τη στάθμη, όπως το ύψος πτώσης). Κάθε όρος = άθροισμα συντελεστών των σταθμών κατάντη (συμπεριλαμβανομένου του i), από NNLS στα εβδομαδιαία ENTSO-E.",
  "WeekConvention": "ENTSO-E εβδομάδα = μέσος όρος των αρχείων ADMIE Δευτέρα+1 ... Δευτέρα+7 (τιμές τέλους ημέρας)",
  "Weeks": {
-  "Used": 45,
+  "Used": 47,
   "From": "2026-01-05",
-  "To": "2026-11-16"
+  "To": "2026-11-30"
  },
  "Fit": {
-  "RmsGWh": 3.69,
-  "LeaveOneOutRmsGWh": 4.38,
-  "LeaveOneOutPercentOfMean": 0.19,
+  "RmsGWh": 1.37,
+  "LeaveOneOutRmsGWh": 1.77,
+  "LeaveOneOutPercentOfMean": 0.08,
   "TrainBeforeTestAfter": {
    "Split": "2026-06-01",
-   "RmsGWh": 9.58
+   "RmsGWh": 3.76
   },
   "SingleFactor": {
-   "MWhPerHm3": 647.9,
-   "LeaveOneOutRmsGWh": 20.74
+   "MWhPerHm3": 648.0,
+   "LeaveOneOutRmsGWh": 20.33
   }
  },
  "Factors": {
   "KREMASTA": {
-   "EnergyMWhPerHm3": 643.5,
-   "P5": 625.6,
-   "P95": 660.8,
+   "EnergyMWhPerHm3": 581.65,
+   "HeadTermMWhPerHm3": 45.31,
+   "AtLatestMWhPerHm3": 598.8,
+   "P5": 584.1,
+   "P95": 616.3,
    "Identifiable": "ok",
    "CapacityHm3": 2805.0
   },
   "KASTRAKI": {
-   "EnergyMWhPerHm3": 355.3,
-   "P5": 249.6,
-   "P95": 460.6,
+   "EnergyMWhPerHm3": 320.46,
+   "HeadTermMWhPerHm3": 28.62,
+   "AtLatestMWhPerHm3": 344.3,
+   "P5": 317.8,
+   "P95": 381.1,
    "Identifiable": "ok",
    "CapacityHm3": 53.0
   },
   "STRATOS": {
-   "EnergyMWhPerHm3": 0.0,
+   "EnergyMWhPerHm3": 317.62,
+   "HeadTermMWhPerHm3": 28.62,
+   "AtLatestMWhPerHm3": 322.1,
    "P5": 0.0,
-   "P95": 270.3,
-   "Identifiable": "none",
+   "P95": 369.0,
+   "Identifiable": "weak",
    "CapacityHm3": 11.0
   },
   "ILARIONAS": {
-   "EnergyMWhPerHm3": 667.1,
-   "P5": 647.2,
-   "P95": 699.4,
+   "EnergyMWhPerHm3": 547.48,
+   "HeadTermMWhPerHm3": 85.39,
+   "AtLatestMWhPerHm3": 565.4,
+   "P5": 527.5,
+   "P95": 589.9,
    "Identifiable": "ok",
    "CapacityHm3": 412.0
   },
   "POLYFYTO": {
-   "EnergyMWhPerHm3": 667.1,
-   "P5": 641.4,
-   "P95": 692.1,
+   "EnergyMWhPerHm3": 547.48,
+   "HeadTermMWhPerHm3": 85.39,
+   "AtLatestMWhPerHm3": 582.7,
+   "P5": 548.4,
+   "P95": 603.2,
    "Identifiable": "ok",
    "CapacityHm3": 1020.0
   },
   "SFIKIA": {
-   "EnergyMWhPerHm3": 0.0,
-   "P5": 0.0,
-   "P95": 0.0,
-   "Identifiable": "none",
+   "EnergyMWhPerHm3": 190.5,
+   "HeadTermMWhPerHm3": 0.0,
+   "AtLatestMWhPerHm3": 190.5,
+   "P5": 81.7,
+   "P95": 301.8,
+   "Identifiable": "weak",
    "CapacityHm3": 16.0
   },
   "ASOMATA": {
-   "EnergyMWhPerHm3": 0.0,
+   "EnergyMWhPerHm3": 189.32,
+   "HeadTermMWhPerHm3": 0.0,
+   "AtLatestMWhPerHm3": 189.3,
    "P5": 0.0,
-   "P95": 0.0,
-   "Identifiable": "none",
+   "P95": 251.0,
+   "Identifiable": "weak",
    "CapacityHm3": 10.0
   },
   "THESAVROS": {
-   "EnergyMWhPerHm3": 544.3,
-   "P5": 491.2,
-   "P95": 591.3,
+   "EnergyMWhPerHm3": 342.63,
+   "HeadTermMWhPerHm3": 110.14,
+   "AtLatestMWhPerHm3": 400.8,
+   "P5": 323.4,
+   "P95": 552.5,
    "Identifiable": "ok",
    "CapacityHm3": 570.0
   },
   "PLATANOVRYSI": {
-   "EnergyMWhPerHm3": 0.0,
+   "EnergyMWhPerHm3": 342.63,
+   "HeadTermMWhPerHm3": 110.14,
+   "AtLatestMWhPerHm3": 421.8,
    "P5": 0.0,
-   "P95": 0.0,
-   "Identifiable": "none",
+   "P95": 534.2,
+   "Identifiable": "weak",
    "CapacityHm3": 12.0
   },
   "P_AOOU": {
-   "EnergyMWhPerHm3": 237.8,
-   "P5": 200.6,
-   "P95": 286.0,
+   "EnergyMWhPerHm3": 1726.42,
+   "HeadTermMWhPerHm3": 142.69,
+   "AtLatestMWhPerHm3": 1812.8,
+   "P5": 1268.8,
+   "P95": 2116.7,
    "Identifiable": "ok",
    "CapacityHm3": 145.0
   },
   "POYRNARI1": {
-   "EnergyMWhPerHm3": 237.8,
-   "P5": 200.6,
-   "P95": 285.4,
+   "EnergyMWhPerHm3": 222.94,
+   "HeadTermMWhPerHm3": 0.0,
+   "AtLatestMWhPerHm3": 222.9,
+   "P5": 176.7,
+   "P95": 239.1,
    "Identifiable": "ok",
    "CapacityHm3": 303.0
   },
   "POYRNARI2": {
    "EnergyMWhPerHm3": 0.0,
+   "HeadTermMWhPerHm3": 0.0,
+   "AtLatestMWhPerHm3": 0.0,
    "P5": 0.0,
-   "P95": 235.0,
+   "P95": 216.8,
    "Identifiable": "none",
    "CapacityHm3": 3.6
   },
   "PLASTIRAS": {
-   "EnergyMWhPerHm3": 1422.8,
-   "P5": 1362.9,
-   "P95": 1494.2,
+   "EnergyMWhPerHm3": 1292.39,
+   "HeadTermMWhPerHm3": 0.0,
+   "AtLatestMWhPerHm3": 1292.4,
+   "P5": 1233.4,
+   "P95": 1333.9,
    "Identifiable": "ok",
    "CapacityHm3": 300.0
   },
   "LADONAS": {
-   "EnergyMWhPerHm3": 742.1,
-   "P5": 487.0,
-   "P95": 1038.9,
-   "Identifiable": "weak",
+   "EnergyMWhPerHm3": 570.87,
+   "HeadTermMWhPerHm3": 0.0,
+   "AtLatestMWhPerHm3": 570.9,
+   "P5": 365.9,
+   "P95": 630.7,
+   "Identifiable": "ok",
    "CapacityHm3": 46.2
   }
  },
  "Latest": {
-  "Date": "2026-12-04",
-  "VolumeHm3": 2298.0,
-  "TotalGWh": 1511.4,
-  "TotalGWhP5": 1507.6,
-  "TotalGWhP95": 1516.1,
+  "Date": "2026-12-08",
+  "VolumeHm3": 2291.2,
+  "TotalGWh": 1493.0,
+  "TotalGWhP5": 1491.3,
+  "TotalGWhP95": 1495.1,
   "TotalGWhAcrossModels": {
-   "Min": 1508.8,
-   "Max": 1514.5,
+   "Min": 1493.0,
+   "Max": 1508.0,
    "Models": [
     "cascade",
     "river-level",
     "cascade-train-only",
+    "cascade-linear",
     "cascade-kastraki-capped"
    ]
   },
   "ByRiver": {
    "acheloos": {
-    "GWh": 702.1,
-    "Min": 679.3,
-    "Max": 735.1,
-    "SpreadPercent": 7.9,
+    "GWh": 652.4,
+    "Min": 643.8,
+    "Max": 691.1,
+    "SpreadPercent": 7.3,
     "Reliability": "fair"
    },
    "aliakmonas": {
-    "GWh": 339.1,
-    "Min": 303.4,
-    "Max": 365.4,
-    "SpreadPercent": 18.3,
+    "GWh": 295.8,
+    "Min": 289.9,
+    "Max": 372.3,
+    "SpreadPercent": 27.9,
     "Reliability": "poor"
    },
    "nestos": {
-    "GWh": 163.5,
-    "Min": 155.8,
-    "Max": 166.6,
-    "SpreadPercent": 6.6,
-    "Reliability": "fair"
+    "GWh": 124.4,
+    "Min": 124.4,
+    "Max": 171.8,
+    "SpreadPercent": 38.2,
+    "Reliability": "poor"
    },
    "arachthos": {
-    "GWh": 38.3,
-    "Min": 38.3,
-    "Max": 64.1,
-    "SpreadPercent": 67.3,
+    "GWh": 174.2,
+    "Min": 35.2,
+    "Max": 187.8,
+    "SpreadPercent": 87.6,
     "Reliability": "poor"
    },
    "plastiras": {
-    "GWh": 259.6,
-    "Min": 251.1,
-    "Max": 259.6,
-    "SpreadPercent": 3.3,
-    "Reliability": "good"
+    "GWh": 239.6,
+    "Min": 235.9,
+    "Max": 255.3,
+    "SpreadPercent": 8.1,
+    "Reliability": "fair"
    },
    "ladonas": {
-    "GWh": 8.7,
-    "Min": 3.0,
-    "Max": 16.6,
-    "SpreadPercent": 155.3,
+    "GWh": 6.7,
+    "Min": 3.4,
+    "Max": 18.6,
+    "SpreadPercent": 227.2,
     "Reliability": "poor"
    }
   }
@@ -196,6 +226,7 @@
   "Φράγματα με Identifiable = weak/none έχουν μικρό όγκο ή ασαφή συντελεστή: μην τα διαβάζεις μεμονωμένα.",
   "Τα διαστήματα P5-P95 ανά φράγμα (bootstrap) ΥΠΟΤΙΜΟΥΝ την αβεβαιότητα: σε συνθετικά δεδομένα με γνωστούς συντελεστές, 3 από 5 φράγματα 'ok' είχαν την αληθινή τιμή εκτός διαστήματος (π.χ. Ιλαρίων/Πολύφυτο μπερδεύονται). Χρησιμοποίησε την ενέργεια ανά ποταμό (Latest.ByRiver, με Min/Max μεταξύ υποθέσεων) και όχι ανά φράγμα.",
   "Η εκτίμηση ημερήσιας τιμής εφαρμόζει τους συντελεστές στη μέτρηση 00:00 της ημέρας, ενώ οι συντελεστές βαθμονομήθηκαν σε μέσους όρους εβδομάδας.",
-  "Οι συντελεστές βαθμονομήθηκαν με δεδομένα Ιανουαρίου-Σεπτεμβρίου 2026: να επανεκτιμηθούν όταν προστεθούν Οκτώβριος-Δεκέμβριος (νέα πλήρωση, Αμφιλοχία)."
+  "Οι συντελεστές ανά φράγμα (γραμμικός όρος και όρος ύψους) δεν προσδιορίζονται χωριστά· σταθερά είναι το σύνολο και η ενέργεια ανά ποταμό (D132).",
+  "Να επανεκτιμηθούν κάθε Δεκέμβριο ή όταν δύο συνεχόμενες εβδομάδες εκτός δείγματος απέχουν πάνω από 10 GWh (D19), και όταν λειτουργήσει η Αμφιλοχία."
  ]
 }

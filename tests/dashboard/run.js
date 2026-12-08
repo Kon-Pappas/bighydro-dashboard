@@ -1049,6 +1049,28 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('English labels: « Stock · Generation · Days of cover · Model check » and « Pumping · Pumped storage »',[...dK.querySelectorAll('#t-energy .ssw[data-sw] button')].map(b=>b.textContent).join(' · ')==='Stock · Generation · Days of cover · Model check' && [...dK.querySelectorAll('#t-pump .ssw[data-sw] button')].map(b=>b.textContent).join(' · ')==='Pumping · Pumped storage');
   ck('no JS errors in the TEST 35 window',errK.length===0,errK.slice(0,2));
   }
+  {  // TEST 36: μοντέλο ενέργειας με όρο ύψους πτώσης (D132)
+  console.log('TEST 36: energy model with a head term');
+  const {dm:dmH,e2:errH}=mkDom({}); const wH=await boot2(dmH), dH=wH.document; setLang(dH,'el'); await sleep(120);
+  const B=wH.__bh, P=B.P, F=P.fac.Factors, i=P.fill.length-1;
+  const capOf=k=>F[k].CapacityHm3, volOf=k=>P.fill[i][k]/100*capOf(k);
+  const want=Object.keys(F).reduce((a,k)=>{const v=volOf(k),f=F[k];return a+v*(f.EnergyMWhPerHm3+(f.HeadTermMWhPerHm3||0)*v/f.CapacityHm3)},0)/1000;
+  const lin=Object.keys(F).reduce((a,k)=>a+volOf(k)*F[k].EnergyMWhPerHm3,0)/1000;
+  ck('the factors file carries the head term (schema 2, « cascade+head ») and at least one dam uses it',P.fac.Schema===2 && P.fac.Model==='cascade+head' && Object.values(F).some(f=>f.HeadTermMWhPerHm3>0) && Object.values(F).every(f=>typeof f.HeadTermMWhPerHm3==='number' && f.CapacityHm3>0));
+  ck('stock of the latest day = Σ V·(linear + head·V/capacity): '+want.toFixed(1)+' GWh (the linear part alone would be '+lin.toFixed(1)+')',Math.abs(B.eqE(i)-want)<1e-6 && Math.abs(want-lin)>1,[B.eqE(i),want,lin]);
+  ck('…and it matches the total written by calibrate_energy.py for that day (within 0.1 GWh)',P.fac.Latest.Date!==P.dates[i] || Math.abs(want-P.fac.Latest.TotalGWh)<0.1,[want,P.fac.Latest.TotalGWh,P.fac.Latest.Date,P.dates[i]]);
+  // παλιό αρχείο χωρίς όρο ύψους: ίδια σελίδα, γραμμικό αποτέλεσμα
+  const keep={};Object.keys(F).forEach(k=>{keep[k]=F[k].HeadTermMWhPerHm3;delete F[k].HeadTermMWhPerHm3});
+  ck('a factors file without the head term still works (linear, as before D132)',Math.abs(B.eqE(i)-lin)<1e-6);
+  Object.keys(F).forEach(k=>F[k].HeadTermMWhPerHm3=keep[k]);
+  dH.querySelector('#meth').click(); await sleep(10);
+  const sh=dH.querySelector('#mmc section[data-sec="energy"]').textContent;
+  dH.querySelector('#mmc .mseg button[data-v="long"]').click(); await sleep(10);
+  const ps=[...dH.querySelectorAll('#mmc section[data-sec="energy"] p')].map(p=>p.textContent);
+  ck('Methodology explains the head: Short « μετρά περισσότερο όσο ψηλότερα είναι η στάθμη », Detailed « ένας όρος που μεγαλώνει με την πλήρωση »',/μετρά περισσότερο όσο ψηλότερα είναι η στάθμη \(μεγαλύτερο ύψος πτώσης\)/.test(sh) && /Γι' αυτό το μοντέλο έχει για κάθε φράγμα έναν σταθερό όρο και έναν όρο που μεγαλώνει με την πλήρωση/.test(ps[0]));
+  dH.querySelector('#mclose').click();
+  ck('no JS errors in the TEST 36 window',errH.length===0,errH.slice(0,2));
+  }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);
 })();

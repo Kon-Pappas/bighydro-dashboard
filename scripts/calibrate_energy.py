@@ -126,6 +126,17 @@ def river_energy(e, v, keys, meta):
     return {r["Id"]: float(sum(e[keys.index(k)] * v[keys.index(k)] for k in r["Order"]) / 1000) for r in meta["Rivers"]}
 
 
+def river_energy_q(eL, eQ, v, capv, keys, meta):
+    """D132: GWh ανά ποταμό με τον όρο ύψους πτώσης: ενέργεια φράγματος = V·(eL + eQ·V/χωρητικότητα)."""
+    per = v * (eL + eQ * v / capv)
+    return {r["Id"]: float(sum(per[keys.index(k)] for k in r["Order"]) / 1000) for r in meta["Rivers"]}
+
+
+def design_q(Vw, Vw2, keys, meta):
+    """D132: [καταρράκτης(V) | καταρράκτης(V²/χωρητικότητα)] — ο δεύτερος όρος κάνει την αξία κάθε hm³ να μεγαλώνει με τη στάθμη."""
+    return np.column_stack([cascade_design(Vw, keys, meta), cascade_design(Vw2, keys, meta)])
+
+
 def week_matrix(dates, V, weeks, keys, meta):
     pos = {d: i for i, d in enumerate(dates)}
     mons, rows = [], []
@@ -159,11 +170,14 @@ def main():
         log(f"   ! {n['Dam']} {n['From']}→{n['To']} ({n['Days']} ημέρες): {n['Action']}")
 
     mons, Vw = week_matrix(dates, V, weeks, keys, meta)
+    V2 = V ** 2 / capv
+    _, Vw2 = week_matrix(dates, V2, weeks, keys, meta)
+    K = len(keys)
     if len(mons) < MIN_WEEKS:
         log(f"Μόνο {len(mons)} εβδομάδες με πλήρη δεδομένα (χρειάζονται ≥{MIN_WEEKS})")
         return 1
     y = np.array([weeks[m] for m in mons])
-    X = cascade_design(Vw, keys, meta)
+    X = design_q(Vw, Vw2, keys, meta)
     n = len(y)
     fit = lambda A, b: nnls(A, b)[0]
     p = fit(X, y)
@@ -179,8 +193,12 @@ def main():
     loo1 = rms(np.array([tot[i] * np.linalg.lstsq(np.delete(tot, i)[:, None], np.delete(y, i), rcond=None)[0][0] - y[i] for i in range(n)]))
 
     rng = np.random.default_rng(SEED)
-    e0 = e_from_k(p, keys, meta)
-    boot = np.array([e_from_k(fit(X[ix], y[ix]), keys, meta) for ix in (rng.integers(0, n, n) for _ in range(N_BOOT))])
+    vlast = V[-1]
+    eL0, eQ0 = e_from_k(p[:K], keys, meta), e_from_k(p[K:], keys, meta)
+    e0 = eL0 + eQ0 * vlast / capv              # μέση αξία hm³ του φράγματος στη σημερινή στάθμη (για bootstrap / αναγνωρισιμότητα)
+    def eff(pp):
+        return e_from_k(pp[:K], keys, meta) + e_from_k(pp[K:], keys, meta) * vlast / capv
+    boot = np.array([eff(fit(X[ix], y[ix])) for ix in (rng.integers(0, n, n) for _ in range(N_BOOT))])
     lo, hi = np.percentile(boot, [5, 95], axis=0)
     ident = []
     for i in range(len(keys)):
@@ -189,21 +207,24 @@ def main():
 
     # ΕΥΑΙΣΘΗΣΙΑ ΣΕ ΥΠΟΘΕΣΕΙΣ: το bootstrap υποτιμά την αβεβαιότητα (επαληθεύτηκε σε συνθετικά δεδομένα),
     # γι' αυτό μετράμε και πόσο αλλάζει η ενέργεια ανά ποταμό όταν αλλάζουμε τις υποθέσεις.
-    vlast = V[-1]
-    alts = {"cascade": river_energy(e0, vlast, keys, meta)}
+    alts = {"cascade": river_energy_q(eL0, eQ0, vlast, capv, keys, meta)}
     Xr = river_design(Vw, keys, meta)
     pr = nnls(Xr, y)[0]
     Vl_r = river_design(vlast[None, :], keys, meta)[0]
     alts["river-level"] = {r["Id"]: float(pr[i] * Vl_r[i] / 1000) for i, r in enumerate(meta["Rivers"])}
     if tr.sum() >= 10:
-        alts["cascade-train-only"] = river_energy(e_from_k(fit(X[tr], y[tr]), keys, meta), vlast, keys, meta)
+        pt = fit(X[tr], y[tr])
+        alts["cascade-train-only"] = river_energy_q(e_from_k(pt[:K], keys, meta), e_from_k(pt[K:], keys, meta), vlast, capv, keys, meta)
+    alts["cascade-linear"] = river_energy(e_from_k(fit(cascade_design(Vw, keys, meta), y), keys, meta), vlast, keys, meta)   # το μοντέλο πριν από το D132
     if "KASTRAKI" in keys:
         Pc = P.copy()
         Pc[:, keys.index("KASTRAKI")] = np.minimum(Pc[:, keys.index("KASTRAKI")], 100.0)
         Vc = Pc / 100.0 * capv
         mons_c, Vwc = week_matrix(dates, Vc, weeks, keys, meta)
+        _, Vwc2 = week_matrix(dates, Vc ** 2 / capv, weeks, keys, meta)
         yc = np.array([weeks[m] for m in mons_c])
-        alts["cascade-kastraki-capped"] = river_energy(e_from_k(fit(cascade_design(Vwc, keys, meta), yc), keys, meta), Vc[-1], keys, meta)
+        pc = fit(design_q(Vwc, Vwc2, keys, meta), yc)
+        alts["cascade-kastraki-capped"] = river_energy_q(e_from_k(pc[:K], keys, meta), e_from_k(pc[K:], keys, meta), Vc[-1], capv, keys, meta)
     by_river_latest = {}
     for r in meta["Rivers"]:
         vals = [a[r["Id"]] for a in alts.values()]
@@ -215,16 +236,17 @@ def main():
     tot_vals = [sum(a.values()) for a in alts.values()]
 
     last = dates[-1]
-    vlast = V[-1]
     tot_boot = (boot * vlast).sum(1) / 1000
     now = datetime.now(ATHENS).strftime("%Y-%m-%dT%H:%M:%S%z")
     factors = {}
     for i, k in enumerate(keys):
-        factors[k] = {"EnergyMWhPerHm3": round(float(e0[i]), 1), "P5": round(float(lo[i]), 1), "P95": round(float(hi[i]), 1),
+        factors[k] = {"EnergyMWhPerHm3": round(float(eL0[i]), 2), "HeadTermMWhPerHm3": round(float(eQ0[i]), 2),
+                      "AtLatestMWhPerHm3": round(float(e0[i]), 1), "P5": round(float(lo[i]), 1), "P95": round(float(hi[i]), 1),
                       "Identifiable": ident[i], "CapacityHm3": cap[k]}
     doc = {
-        "Schema": 1, "Generated": now,
-        "Method": "e_i = άθροισμα συντελεστών k_j των σταθμών κατάντη (συμπεριλαμβανομένου του i). k_j από NNLS στα εβδομαδιαία ENTSO-E.",
+        "Schema": 2, "Generated": now,
+        "Model": "cascade+head",
+        "Method": "Ενέργεια φράγματος i = V_i·(EnergyMWhPerHm3_i + HeadTermMWhPerHm3_i·V_i/CapacityHm3_i) (D132: η αξία κάθε hm³ μεγαλώνει με τη στάθμη, όπως το ύψος πτώσης). Κάθε όρος = άθροισμα συντελεστών των σταθμών κατάντη (συμπεριλαμβανομένου του i), από NNLS στα εβδομαδιαία ENTSO-E.",
         "WeekConvention": "ENTSO-E εβδομάδα = μέσος όρος των αρχείων ADMIE Δευτέρα+1 ... Δευτέρα+7 (τιμές τέλους ημέρας)",
         "Weeks": {"Used": n, "From": mons[0].isoformat(), "To": mons[-1].isoformat()},
         "Fit": {"RmsGWh": round(r_fit / 1000, 2), "LeaveOneOutRmsGWh": round(rms(loo) / 1000, 2),
@@ -233,7 +255,7 @@ def main():
                 "SingleFactor": {"MWhPerHm3": round(k1, 1), "LeaveOneOutRmsGWh": round(loo1 / 1000, 2)}},
         "Factors": factors,
         "Latest": {"Date": last.isoformat(), "VolumeHm3": round(float(vlast.sum()), 1),
-                   "TotalGWh": round(float((e0 * vlast).sum() / 1000), 1),
+                   "TotalGWh": round(float((vlast * (eL0 + eQ0 * vlast / capv)).sum() / 1000), 1),
                    "TotalGWhP5": round(float(np.percentile(tot_boot, 5)), 1), "TotalGWhP95": round(float(np.percentile(tot_boot, 95)), 1),
                    "TotalGWhAcrossModels": {"Min": round(min(tot_vals), 1), "Max": round(max(tot_vals), 1), "Models": list(alts)},
                    "ByRiver": by_river_latest},
@@ -243,7 +265,8 @@ def main():
             "Φράγματα με Identifiable = weak/none έχουν μικρό όγκο ή ασαφή συντελεστή: μην τα διαβάζεις μεμονωμένα.",
             "Τα διαστήματα P5-P95 ανά φράγμα (bootstrap) ΥΠΟΤΙΜΟΥΝ την αβεβαιότητα: σε συνθετικά δεδομένα με γνωστούς συντελεστές, 3 από 5 φράγματα 'ok' είχαν την αληθινή τιμή εκτός διαστήματος (π.χ. Ιλαρίων/Πολύφυτο μπερδεύονται). Χρησιμοποίησε την ενέργεια ανά ποταμό (Latest.ByRiver, με Min/Max μεταξύ υποθέσεων) και όχι ανά φράγμα.",
             "Η εκτίμηση ημερήσιας τιμής εφαρμόζει τους συντελεστές στη μέτρηση 00:00 της ημέρας, ενώ οι συντελεστές βαθμονομήθηκαν σε μέσους όρους εβδομάδας.",
-            "Οι συντελεστές βαθμονομήθηκαν με δεδομένα Ιανουαρίου-Σεπτεμβρίου 2026: να επανεκτιμηθούν όταν προστεθούν Οκτώβριος-Δεκέμβριος (νέα πλήρωση, Αμφιλοχία)."]}
+            "Οι συντελεστές ανά φράγμα (γραμμικός όρος και όρος ύψους) δεν προσδιορίζονται χωριστά· σταθερά είναι το σύνολο και η ενέργεια ανά ποταμό (D132).",
+            "Να επανεκτιμηθούν κάθε Δεκέμβριο ή όταν δύο συνεχόμενες εβδομάδες εκτός δείγματος απέχουν πάνω από 10 GWh (D19), και όταν λειτουργήσει η Αμφιλοχία."]}
     os.makedirs(DATA, exist_ok=True)
     tmp = os.path.join(DATA, "energy_factors.json.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
