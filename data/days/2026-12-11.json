@@ -1,5 +1,23 @@
 {
   "Date": "2026-12-11",
+  "Reservoir": {
+    "ASOMATA": 60.48,
+    "ILARIONAS": 17.15,
+    "KASTRAKI": 52.61,
+    "KREMASTA": 37.17,
+    "LADONAS": 22.76,
+    "PLASTIRAS": 61.17,
+    "PLATANOVRYSI": 70.05,
+    "POLYFYTO": 41.68,
+    "POYRNARI1": 15.81,
+    "POYRNARI2": 92.81,
+    "P_AOOU": 59.18,
+    "SFIKIA": 7.14,
+    "STRATOS": 28.15,
+    "THESAVROS": 50.73
+  },
+  "ReservoirTotal": 44.064,
+  "ReservoirTotalRate": 39.19,
   "Hourly": [
     {
       "Hour": "H01",
@@ -1157,12 +1175,12 @@
   "Meta": {
     "Schema": 3,
     "Status": {
-      "reservoir": "missing",
+      "reservoir": "ok",
       "scada": "missing",
       "isp": "ok",
       "resmv": "missing",
       "mcp": "ok"
     },
-    "Updated": "2026-12-11T07:16:56+0200"
+    "Updated": "2026-12-11T09:16:51+0200"
   }
 }
