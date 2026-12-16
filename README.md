@@ -13,40 +13,44 @@ estimate that reproduces the ENTSO-E weekly figure, and a water balance per rive
 ## What the page shows
 | Tab | Content |
 |---|---|
-| Rivers | Summary cards (visible hydro, pumping, fill level, stored energy), one card per river, cascade view per river (dam order, fill, generation, pump arrows, hourly profile), and **unit availability** (units with zero generation on at least half of the last 90 days, with a daily-generation chart) |
-| Stored energy | "ENTSO-E equivalent" (calibrated) and "physical estimate" (gross head), weekly comparison with ENTSO-E, per-river table; **comparison with previous years** (2018–2025 ranges per ISO week) and **days of cover** (named rate scenarios, never one number) |
-| Pumping | SCADA vs ISP pumping, per-plant estimate (Sfikia, Thesavros), monthly table; and a **pumped-storage section**: how much of the water each plant turbines had been pumped up first (recycled share, volume closure) |
-| Water balance | Apparent inflow (storage change + turbined water) for all six rivers, with an "All rivers" overview: stacked monthly bars, total line and table |
-| Kastraki | Level history and daily storage change of the Kastraki lake |
+| Rivers | Summary cards (visible hydro, pumping, fill level, stored energy), one card per river with its inflow against normal, the river window (dams from top to bottom: fill, generation, pumping, hourly profile, generation against previous years), and **unit availability** (units with zero generation on at least half of the last 90 days) |
+| Stored energy | Four parts: **Stock** (« ENTSO-E equivalent » and physical estimate, against previous years 2018–2025), **Generation** (against previous years), **Days of cover** (named rate and inflow scenarios, never one number), **Model check** (weekly ENTSO-E against the model, per-river table) |
+| Pumping | Two parts: **Pumping** (SCADA against ISP, estimate per plant, monthly table) and **Pumped storage** (Sfikia or Thesavros: how much of the turbined water had been pumped up first) |
+| Water balance | Apparent inflow (storage change + turbined water) for each of the six rivers and « All rivers » |
+| Kastraki | Level history of the Kastraki lake: **hidden** until the Amfilochia pumped storage operates (`SHOW_KAST=false`, D127) |
 
 ## How it works (one paragraph)
-`scripts/update_hydro.py` fetches ADMIE files (reservoir filling rate, SCADA, ISP, RESMV) and ENTSO-E day-ahead prices, normalises every
-hourly series to **Greek local time**, and writes one JSON file per day in `data/days/`. Three small scripts then derive weekly ENTSO-E
-reservoir energy (`fetch_entsoe_reservoir.py`), the water balance (`build_water_balance.py`), the pumped-storage data (`build_psh.py`), the unit availability (`build_unit_status.py`), the comparison with previous years (`build_climatology.py`) and, manually, the stored-energy factors
-(`calibrate_energy.py`). The page is a single `index.html` with no dependencies that reads those JSON files.
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+An external scheduler (cron-job.org) starts the workflow `fetch_data.yml` four times a day. `scripts/update_hydro.py` fetches the ADMIE
+files (reservoir levels, SCADA, ISP, RESMV) and ENTSO-E day-ahead prices, puts every hourly series on **Greek local time** and writes one
+JSON file per day in `data/days/`. Seven more scripts then build the weekly ENTSO-E stored energy, the water balance, the pumped-storage
+data, the unit availability, the stock, inflow and generation against previous years, and `meta.json`; the stored-energy factors
+(`calibrate_energy.py`) are re-estimated by hand. The page is a single `index.html` with no libraries that reads those JSON files.
+Details, with a diagram and a table of which script writes which file: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository map
 ```
-index.html                     the whole page (HTML + CSS + JS, no external libraries)
-scripts/update_hydro.py        daily pipeline (ADMIE + ENTSO-E prices)  → data/days, index, history, pump_daily
-scripts/fetch_entsoe_reservoir.py   weekly ENTSO-E 16.1.D stored energy  → data/entsoe_reservoir.json
-scripts/build_water_balance.py      apparent inflow per river            → data/water_balance.json
-scripts/build_psh.py                recycled vs river water (Sfikia, Thesavros) → data/psh_daily.json
-scripts/build_unit_status.py        daily generation per unit            → data/unit_daily.json
-scripts/build_climatology.py        stock vs previous years (ENTSO-E)    → data/climatology.json
-scripts/diagnose_admie_history.py   read-only check of ADMIE's historical files (manual workflow)
-scripts/diagnose_admie_formats.py   read-only look at the labels of old ADMIE files and duplicate files (manual workflow)
-scripts/backfill_admie_history.py   historical ADMIE fill + generation → data/history/admie_YEAR.json (manual workflow)
-scripts/diagnose_admie_dst.py       read-only look at the real files of clock-change days (23 / 25 hours) (manual workflow)
-scripts/clock_change.py             the fix for K04/K05 as pure functions (not yet called by update_hydro.py, D90)
-scripts/diagnose_admie_dst_fix.py   shadow run of that fix on real past files, old vs new (manual workflow)
-scripts/calibrate_energy.py         MANUAL: stored-energy factors        → data/energy_factors.json  (needs scipy)
-data/days/YYYY-MM-DD.json      one file per day (hourly rows + reservoir levels + status)
-data/*.json                    derived and static files (see docs/DATA_DICTIONARY.md)
-docs/                          architecture, data dictionary, methods, decisions, known issues, roadmap
-tests/                         Python pipeline tests + jsdom page tests (run in CI)
-.github/workflows/             fetch_data.yml (daily update), tests.yml (tests on code changes)
+index.html                          the whole page (HTML + CSS + JS, own SVG charts, no external libraries)
+requirements.txt                    Python dependencies (pandas pinned below 4, D123)
+scripts/update_hydro.py             daily pipeline (ADMIE + ENTSO-E prices) → data/days, index, reservoir_history, pump_daily, monthly
+scripts/fetch_entsoe_reservoir.py   weekly ENTSO-E 16.1.D stored energy   → data/entsoe_reservoir.json (--history: entsoe_history.json)
+scripts/build_water_balance.py      apparent inflow per river             → data/water_balance.json
+scripts/build_psh.py                recycled vs river water               → data/psh_daily.json
+scripts/build_unit_status.py        daily generation per unit             → data/unit_daily.json
+scripts/build_climatology.py        stock vs previous years               → data/climatology.json
+scripts/build_inflow.py             inflow vs normal, regime              → data/inflow_climatology.json
+scripts/build_energy_climatology.py generation vs previous years, equivalent inflow → data/energy_climatology.json
+scripts/write_meta.py               last and next run                     → data/meta.json
+scripts/calibrate_energy.py         BY HAND: stored-energy factors        → data/energy_factors.json (needs scipy)
+scripts/backfill_admie_history.py   historical ADMIE levels + generation  → data/history/admie_YEAR.json (manual workflow)
+scripts/clock_change.py             days of 23 and 25 hours (pure functions, used by the pipeline, D96)
+scripts/jsonio.py                   atomic write only when the content changes (D98)
+scripts/diagnose_admie_*.py         five read-only checks of ADMIE's files (manual workflows)
+data/days/YYYY-MM-DD.json           one file per day (hourly rows + reservoir levels + status)
+data/history/                       ADMIE history 2016–2025, one file per year
+data/*.json                         derived and static files (see docs/DATA_DICTIONARY.md)
+docs/                               architecture, data dictionary, methods, decisions, known issues, roadmap, domain notes, sources
+tests/                              Python pipeline tests + jsdom page tests (run in CI)
+.github/workflows/                  fetch_data.yml (daily), tests.yml, two backfills, five read-only diagnoses (docs/ARCHITECTURE.md §4)
 ```
 
 ## Daily schedule
@@ -70,7 +74,7 @@ A failing test never blocks the daily data update.
 
 ## Read this before trusting a number
 * **RESMV** (medium-voltage small hydro) is published by ADMIE as *uncertified* measurements.
-* **"ENTSO-E equivalent" energy** is a calibrated estimate (total error ≈ 0.17 %, per river ±10–20 %); it is not an official figure.
+* **"ENTSO-E equivalent" energy** is a calibrated estimate (total leave-one-out error ≈ 0.1 %; per river much less certain, see the reliability per river); it is not an official figure.
 * **Heads and efficiencies** (`data/plant_heads.json`) come from unofficial documents and are approximate.
 * **Water balance** shows *apparent* inflow: natural inflow minus whatever is not measured (irrigation, evaporation, spills).
 * Several days have known data gaps or clock offsets: [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).

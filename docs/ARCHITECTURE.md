@@ -1,65 +1,155 @@
 # Architecture
 
-## Data flow
+How the repository turns public ADMIE/IPTO and ENTSO-E data into the page. What each field means is in
+[DATA_DICTIONARY.md](DATA_DICTIONARY.md); how the numbers are calculated is in [METHODS.md](METHODS.md); why things
+are as they are is in [DECISIONS.md](DECISIONS.md) (D-numbers below point there); open problems are in
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md) (K-numbers).
+
+## 1. The picture in one diagram
+
 ```
-ADMIE (getOperationMarketFile)           ENTSO-E Transparency
-  ReservoirFillingRate  (levels)           A44 day-ahead price, zone 10YGR-HTSO-----Y   (MCP)
-  SystemRealizationSCADA (actual MW)       16.1.D weekly stored energy (A72/A16)
-  ISP2ISPResults        (schedule)                       │
-  RESMV                 (MV small hydro)                  │
-        │                                                  │
-        ▼                                                  ▼
- scripts/update_hydro.py  ───────────────►  data/days/YYYY-MM-DD.json   (one file per day)
-        │  rebuild_derived()                        │
-        ▼                                           ▼
- data/index.json, reservoir_history.json,   scripts/fetch_entsoe_reservoir.py → data/entsoe_reservoir.json
- pump_daily.json, monthly/*.json            scripts/build_water_balance.py   → data/water_balance.json
-                                            scripts/calibrate_energy.py (manual) → data/energy_factors.json
-        └──────────────────────────────────────────┬──────────────────────────────┘
-                                                   ▼
-                                  index.html (static page, fetch() of the JSON files)
+cron-job.org (07:15, 09:15, 10:15, 13:30 Athens)
+   │  workflow_dispatch
+   ▼
+fetch_data.yml ── one job, concurrency group "bighydro-fetch" ─────────────────────────────────────────────┐
+   │                                                                                                      │
+   │ 1 update_hydro.py ◄── ADMIE file API: ReservoirFillingRate · SystemRealizationSCADA · ISP2ISPResults · RESMV
+   │                   ◄── ENTSO-E A44 day-ahead price (MCP)
+   │      └─► data/days/YYYY-MM-DD.json  →  index.json · reservoir_history.json · pump_daily.json · monthly/
+   │ 2 fetch_entsoe_reservoir.py ◄── ENTSO-E 16.1.D weekly stored energy   └─► entsoe_reservoir.json
+   │ 3 build_water_balance.py      └─► water_balance.json
+   │ 4 build_psh.py                └─► psh_daily.json
+   │ 5 build_unit_status.py        └─► unit_daily.json
+   │ 6 build_climatology.py        └─► climatology.json        (+ entsoe_history.json)
+   │ 7 build_inflow.py             └─► inflow_climatology.json (+ history/admie_YEAR.json)
+   │ 8 build_energy_climatology.py └─► energy_climatology.json (+ history/, energy_factors.json)
+   │ 9 write_meta.py               └─► meta.json
+   │10 git commit + push of data/ ─────────────────────────────────────────────────────────────────────────┘
+   ▼
+GitHub Pages ──► index.html (one file: reads the JSON files, computes the day-dependent figures, draws)
+
+by hand: calibrate_energy.py → energy_factors.json · backfill workflows → entsoe_history.json, history/
 ```
 
-## Workflow (`.github/workflows/fetch_data.yml`)
-Steps run in this order, in one job (`concurrency: bighydro-fetch`, runs never overlap):
-1. `update_hydro.py` — main fetch. **A failure here stops the job.**
-2. `fetch_entsoe_reservoir.py` — weekly ENTSO-E series (`continue-on-error`).
-3. `build_water_balance.py` — water balance (`continue-on-error`).
-4. `build_psh.py` — pumped-storage data (`continue-on-error`).
-5. `build_unit_status.py` — daily generation per unit (`continue-on-error`).
-6. `build_climatology.py` — stock vs previous years (`continue-on-error`).
-7. `build_inflow.py` — inflow against normal and regime, per river (`continue-on-error`; reads `data/history/` and `data/days/`).
-8. `build_energy_climatology.py` — generation against previous years and the equivalent inflow behind the inflow scenarios (`continue-on-error`; reads `data/history/`, `data/days/`, `pump_daily.json`, `psh_daily.json`, `energy_factors.json`).
-9. `write_meta.py` — `data/meta.json` (`fetched` and `next_update`, UTC), written on **every** run after the steps above (`continue-on-error`, so a failure there never loses the data of the run; skipped in diagnose runs; D105).
-10. Commit and push `data/` if anything changed (`git pull --rebase` first). Derived files are rewritten only when their content changes (`jsonio.py`, D98), **except `meta.json`**, which changes in every run: so every run now commits, at most four a day.
+- **No server and no database.** The data are plain JSON files in the repository; every update is a git commit by
+  "GitHub Action Fetcher". GitHub Pages serves the page and the files together.
+- **Python computes, the page shows, with one declared exception** (D107): the figures that depend on the day the
+  visitor picks (stored energy, days of cover, unit availability, inflow scenarios) are computed in the page from the
+  stored files.
+- **Times:** every hourly series is stored in **Greek local time**, `H01` = 00:00–01:00 (section 7). Sources on
+  market time (CET/CEST) are shifted on the way in.
 
-Runs are started **only** by the external cron-job.org (07:15, 09:15, 10:15 and 13:30 Athens; D104): no workflow has a `schedule:`, and all workflows use `checkout@v5`, `setup-python@v6` and `setup-node@v5` (a test, `tests/test_workflows.py`, guards both).
+## 2. Scheduling
 
-A second, **manual** workflow, `.github/workflows/backfill_entsoe.yml` (*Backfill ENTSO-E history*), shares the same concurrency group. It fetches the weekly stored energy for past years (one request per year) into the **separate** file `data/entsoe_history.json`, which the energy calibration does not read. It has a diagnostic mode that writes nothing.
+All runs are started by **cron-job.org** through `workflow_dispatch`; no workflow has a `schedule:` block (D104):
+GitHub's cron runs in UTC and is late, so after a clock change it would fire an hour early in Greece.
 
-A third **manual, read-only** workflow, `.github/workflows/diagnose_admie_history.yml` (*Diagnose ADMIE history*, `permissions: contents: read`), runs `scripts/diagnose_admie_history.py`: for both `ReservoirFillingRate` and `SystemRealizationSCADA` it first **measures what the API accepts** (two addresses, `getOperationMarketFile` and `getOperationMarketFilewRange`, with windows of 1, 7, 31, 93 and 366 days ending at a recent date where files are known to exist), then scans each year with the largest window that worked (or samples the 15th of every month if only single days work), listing how many files ADMIE has, their duration (a day? a week?) and the share of days covered, and finally checks whether the pipeline's own parsers read a 15 July sample completely. It writes nothing and always ends green; the answer is in the log. A fourth manual, read-only workflow, `.github/workflows/diagnose_admie_formats.yml` (*Diagnose ADMIE formats*, `scripts/diagnose_admie_formats.py`), prints the row labels of old reservoir and SCADA files (which expected reservoirs are missing and which labels match nothing; how each of the 16 units is matched; every label that looks like a total, pumping or hydro row) and the days with more than one file, so that the parsers of a historical backfill can be written from facts.
+| When (Athens) | Workflow | Why that time |
+|---|---|---|
+| 07:15 | `fetch_data.yml` | ISP of today (≈ 00:25) and SCADA of yesterday (≈ 06:05 the next day) are out |
+| 09:15 | `fetch_data.yml` | reservoir levels of today (≈ 08:35) |
+| 10:15 | `fetch_data.yml` | RESMV of yesterday (≈ 10:05 the next day; only ≈ 10 minutes of margin) |
+| 13:30 | `fetch_data.yml` | safety run for anything published late, mostly RESMV |
+| on every push that touches code | `tests.yml` | pipeline and page tests (section 4) |
 
-A fifth, **manual** workflow, `.github/workflows/backfill_admie_history.yml` (*Backfill ADMIE history*, `scripts/backfill_admie_history.py`), writes the **historical** ADMIE series into **separate yearly files** `data/history/admie_YEAR.json` and never touches `data/days/` or `update_hydro.py`. It reuses the pipeline's own parsers after renaming the labels of old files (STRATOS1 → STRATOS, POURNARI1/2 → POYRNARI1/2; ΣΥΝΟΛΟ ΥΔΡΟΗΛΕΚΤΡΙΚΩΝ → TOTAL HYDRO, ΑΝΤΛΗΣΗ → TOTAL PUMPING), requests a whole year per category with `getOperationMarketFilewRange`, then downloads day by day; every extra version of a day's file is downloaded and compared, the latest is kept and each difference is recorded. It resumes where it stopped, shares the concurrency group of the daily job and can be tried first on a few days (`from_date`, `to_date`).
+Each run re-reads **the last four days** (today−3 … today), so a file published late is picked up by a later run;
+after four days only a manual run fetches it. The run times are written in one place, `UPDATE_TIMES_ATHENS` in
+`scripts/write_meta.py`, from which `data/meta.json` gets the time of the next run (D105). **If a job is changed in
+cron-job.org, change that constant and the header comment of `fetch_data.yml`**: `tests/test_workflows.py` checks
+that the two agree.
 
-A sixth, **manual, read-only** workflow, `.github/workflows/diagnose_admie_dst.yml` (*Diagnose ADMIE clock-change days*, `scripts/diagnose_admie_dst.py`), looks at the real SCADA and ISP files of past clock-change days (23 or 25 hours) and of an ordinary day next to each: how many hour columns and quarter-hours the file really has, and how much energy the pipeline would lose by reading only the first 24 columns and 96 quarter-hours (K05, K04).
+## 3. Scripts and the files they write
 
-`scripts/clock_change.py` holds the **fix for K04 and K05 as pure functions** (hours in a day; the 25th SCADA hour from the daily total; ISP intervals without the total column; the last real hour of the previous market day; chronological index → clock hour). **It is called from `update_hydro.py` since `batch31` (D96)**: `parse_scada`, `parse_isp`, `parse_resmv` and `fetch_mcp` take the day and turn the chronological files into clock-hour rows; `fetch_admie_file` falls back to a wide-window list when the one-day list is empty (K26); the energy outside the 24 rows goes to `Meta.ClockChange`; `build_water_balance`, `build_psh` and `build_unit_status` use `clock_change.energy`. A seventh manual, read-only workflow, `.github/workflows/diagnose_admie_dst_fix.yml` (*Shadow run of the clock-change fix*, `scripts/diagnose_admie_dst_fix.py`), applies it to the real files of past clock changes and prints the old and the new reading side by side.
+**One writer per file**: every data file is written by exactly one script, atomically (temporary file + rename). A day
+file is rewritten only when its content changes; the files of the build scripts and of `fetch_entsoe_reservoir.py` only when something other than their
+top-level `Generated` / `Updated` changes (`jsonio.py`, D98); the files rebuilt by `update_hydro.py` carry no run time,
+so they come out byte-identical. A run with nothing new therefore commits only `meta.json`.
 
-Inputs: `start_date`, `end_date`, `only`, `diagnose`. Secret: `ENTSOE_TOKEN`. Python 3.12; the job installs `pandas numpy requests openpyxl xlrd`.
-`calibrate_energy.py` needs `scipy` and is **not** part of the daily job.
+| Script | Reads | Writes (only it) |
+|---|---|---|
+| `update_hydro.py` | ADMIE file API (`getOperationMarketFile`, wide-window `getOperationMarketFilewRange` for clock-change days, K26): `ReservoirFillingRate`, `SystemRealizationSCADA`, `ISP2ISPResults`, `RESMV`; ENTSO-E A44 (zone `10YGR-HTSO-----Y`) | `data/days/`, and rebuilt from all day files at the end of every run: `data/index.json`, `data/reservoir_history.json`, `data/pump_daily.json`, `data/monthly/` |
+| `fetch_entsoe_reservoir.py` | ENTSO-E 16.1.D (A72/A16), from 4 weeks before the last stored week to today | `data/entsoe_reservoir.json`; with `--history` (manual workflow) `data/entsoe_history.json` |
+| `build_water_balance.py` | `days/`, `reservoirs.json`, `plant_heads.json` | `data/water_balance.json` |
+| `build_psh.py` | `days/`, `plant_heads.json`, `pump_daily.json` | `data/psh_daily.json` |
+| `build_unit_status.py` | `days/`, `reservoirs.json` | `data/unit_daily.json` |
+| `build_climatology.py` | `entsoe_history.json`, `entsoe_reservoir.json` | `data/climatology.json` |
+| `build_inflow.py` | `history/admie_*.json`, `days/`, `reservoirs.json`, `plant_heads.json` | `data/inflow_climatology.json` |
+| `build_energy_climatology.py` | `history/admie_*.json`, `days/`, `reservoirs.json`, `energy_factors.json`, `pump_daily.json`, `psh_daily.json` | `data/energy_climatology.json` |
+| `write_meta.py` | the clock | `data/meta.json` (every run, not in diagnose runs) |
+| `calibrate_energy.py` | `days/`, `entsoe_reservoir.json`, `reservoirs.json` | `data/energy_factors.json` — **by hand only**, needs `scipy` (section 4) |
+| `backfill_admie_history.py` | ADMIE file API, whole years | `data/history/admie_YEAR.json` (manual workflow) |
+| `clock_change.py` | — | nothing: the pure functions for days of 23 and 25 hours (D96), used by `update_hydro.py` and four build scripts |
+| `jsonio.py` | — | nothing: `write_json_if_changed`, the atomic write on a change of content used by the build scripts and `fetch_entsoe_reservoir.py` (D98) |
+| `diagnose_admie_*.py` | ADMIE file API | nothing: read-only checks for the manual diagnose workflows |
 
-## Pipeline rules (update_hydro.py)
-* **One file per day.** `data/days/YYYY-MM-DD.json` holds the 00:00 reservoir readings, 24 hourly rows and a `Meta` block with a status per source.
-* **Lookback.** With no dates given, a run processes today−3 … today. A file published late is picked up by a later run.
-* **`null` ≠ `0`.** A missing value is `null`. A new `null` never overwrites an existing value; a new non-null value always does, so a wrong day is fixed by re-running it.
-* **Status per source:** `ok` (all 24 hours), `partial`, `missing`. Missing sources are listed in the page banner.
-* **Corrupt day file** → the run stops and leaves it untouched.
-* **`--only`** (or env `ONLY`) restricts which sources are fetched; everything else in the file is preserved.
-* **`--diagnose`** prints the structure of the ADMIE/ENTSO-E files, unit matching, reconciliation and the full list of row labels; it writes nothing.
-* **Reconciliation.** `TotalHydro − (16 units + Stratos II + Makrochori + Louros + Gkiona)` must be ≈ 0 (tolerance 3 MW); in 2026 it is exactly 0.000 MW.
-* **Derived files** are rebuilt from all day files at the end of every run: `index.json`, `reservoir_history.json`, `pump_daily.json`, `monthly/*.json`.
+The static files `data/reservoirs.json` (cascades, capacities, units) and `data/plant_heads.json` (heads and
+efficiencies) are edited by hand. Dependencies: `requirements.txt` (`pandas>=3,<4` because pandas 4 drops the xlrd
+engine that reads ADMIE's `.xls` files, D123; `scipy` only for the calibration).
 
-## Clock conventions (important)
+## 4. Manual workflows
+
+All are started from *Actions → the workflow → Run workflow*. The ones that write share the concurrency group
+`bighydro-fetch` with the daily job, so they wait for each other; the diagnose workflows have
+`permissions: contents: read` and write nothing (the answer is in the log).
+
+| Workflow | Use it when | Inputs | Writes |
+|---|---|---|---|
+| *Daily BigHydro Fetcher* (`fetch_data.yml`) by hand | a day older than four days is missing or wrong; ADMIE republished a file | `start_date`, `end_date` (empty = last 4 days), `only` (`reservoir, scada, isp, resmv, mcp`), `diagnose` | `data/days/` and everything after it |
+| *Backfill ENTSO-E history* (`backfill_entsoe.yml`) | the previous-years baseline needs more years | `start_year`, `end_year`, `diagnose` | `data/entsoe_history.json` |
+| *Backfill ADMIE history* (`backfill_admie_history.yml`) | the inflow and generation baselines need more years | `start_year`, `end_year`, optional `from_date`/`to_date`, `only`, `refresh` | `data/history/admie_YEAR.json` (resumes where it stopped) |
+| *Diagnose ADMIE history* (`diagnose_admie_history.yml`) | what ADMIE has for past years and which address/window works | `first_year`, `last_year` | nothing |
+| *Diagnose ADMIE formats* (`diagnose_admie_formats.yml`) | labels of old files, days with more than one file | `dates` | nothing |
+| *Diagnose ADMIE clock-change days* (`diagnose_admie_dst.yml`) | columns and quarter-hours of 23/25-hour files (K04, K05) | `dates` | nothing |
+| *Shadow run of the clock-change fix* (`diagnose_admie_dst_fix.yml`) | old and new reading of a clock-change day side by side | `dates` | nothing |
+| *Diagnose ADMIE RESMV on clock-change days* (`diagnose_admie_resmv.yml`) | RESMV of a clock-change day is `missing` (K26) | `dates` | nothing |
+| *Tests* (`tests.yml`) by hand | to re-run the tests without a push | — | nothing |
+
+A manual run of the daily job should stay at about **120 requests or fewer**: about 4 per day for `scada,isp`, 2 per
+day for one ADMIE source, 1 per day for `mcp`. **Stored-energy recalibration** (`calibrate_energy.py`) has no
+workflow: it is run on a local copy (`pip install -r requirements.txt`, then `python scripts/calibrate_energy.py`)
+when the rule of METHODS §2.1 is met (two consecutive out-of-sample weeks above 10 GWh, or in December), and only
+`data/energy_factors.json` is uploaded.
+
+## 5. When a source fails
+
+- **Empty instead of wrong.** A missing value is `null`, never 0. A new `null` never overwrites a stored value; a new
+  non-null value always does, so a wrong day is fixed by re-running it.
+- **Status per source and day** (`Meta.Status`): `ok` (all hours), `partial`, `missing`. The page shows *Partial data*
+  and names the missing sources (reservoir, SCADA, ISP, RESMV).
+- **ADMIE rejects requests sent back to back** (K32): every request waits `ADMIE_PAUSE` = 1 s, and a 429, a 5xx or a
+  network error is retried after 3, 6 and 10 s (Retry-After honoured up to 30 s; D131). The log says
+  « (HTTP xxx) » or « (χωρίς απάντηση) » for each failed try.
+- **The one-day file list hides a file** (clock-change days, K26): a wide window D−3 … D+3 is listed instead.
+- **RESMV collapses** (values fall to a few MWh from some hour on, K31): those hours become `null` (D129), and the
+  hydro card shows « ≥ » as a lower bound (D109).
+- **Corrupt day file:** the run stops and leaves it untouched.
+- **`update_hydro.py` fails:** the job stops and nothing is committed. **Any later step fails:** it is
+  `continue-on-error`, the previous version of its file stays, and the page shows the last good data.
+- **ENTSO-E weekly series:** the last four stored weeks are requested again on every run, so a late week (ENTSO-E has
+  been up to ten days late) is picked up by itself; « no data » for a manual window shorter than 14 days is normal and
+  ends green (D131). A week that never comes is listed as missing, never filled (K20).
+- **Push:** one `git pull --rebase` before the push; a failure leaves the data for the next run.
+- **The page:** without one of its four required files (`index.json`, `reservoirs.json`, `energy_factors.json`,
+  `reservoir_history.json`) the loading overlay stays with « Τα δεδομένα δεν φορτώθηκαν… » (D113); without one of the
+  ten optional files only its section is hidden.
+
+## 6. If something looks wrong
+
+| Symptom | Look at |
+|---|---|
+| *Last Update* is old | Actions tab: was a run started (cron-job.org), is it queued, did it fail; `data/meta.json` `fetched` |
+| A day shows *Partial data* | `data/days/<day>.json` → `Meta.Status`; ADMIE's publication times (section 2); after four days re-run it with `only` |
+| « HTTP 429 » or « χωρίς απάντηση » lines in the log | K32: a few per run are retried; many in a row mean ADMIE changed its limit |
+| Hydro generation shows « ≥ » | RESMV partial or collapsed: hourly `SCADA_SmallHydro` of that day, K31 |
+| A clock-change day looks odd | `Meta.ClockChange` of that day; DOMAIN_NOTES §9; K04, K05, K26 |
+| No new ENTSO-E week | `data/entsoe_reservoir.json` → last `IsoWeek`; ENTSO-E publishes late; the step's log |
+| Out-of-sample difference above 10 GWh two weeks in a row | recalibrate (section 4, METHODS §2.1, D122) |
+| A unit is flagged as not generating | `data/unit_daily.json` → its `Mwh[]`; METHODS §7 |
+| A section of a tab vanished | its optional file is missing or invalid: the step's log in Actions, then the file |
+| A test fails after an upload | `tests.yml` log; tests never block the daily data update |
+
+## 7. Clock conventions
+
 All hourly series are stored on **Greek local time** (Europe/Athens): `H01` = 00:00–01:00 local.
 
 | Source | Published on | Handling |
@@ -69,25 +159,34 @@ All hourly series are stored on **Greek local time** (Europe/Athens): `H01` = 00
 | MCP (ENTSO-E, PT15M, curve type A03 = compressed) | market time | requested with an Athens midnight-to-midnight window, quarter-hours averaged per hour, forward-filled where compressed |
 | Reservoir levels | a reading at 00:00 of day D | `ΔV` for day D = reading(D+1) − reading(D) |
 
-Verified over 288 days: the median SCADA–ISP correlation at lag 0 is 0.984. Daylight-saving days are the weak point: see `KNOWN_ISSUES.md` (29–30/3 and 25/10).
+Days of 23 and 25 hours keep 24 clock-hour rows; the energy the rows cannot hold is in `Meta.ClockChange` (D96,
+DATA_DICTIONARY). Verified over 288 days: the median SCADA–ISP correlation at lag 0 is 0.984.
 
-## Publication times (Athens, observed Sunday 11/10/2026)
-ISP2 for day D ≈ 00:25 on D · Reservoir Filling Rate for D ≈ 08:35 on D · SCADA ("Unit Production and System Facts") for D ≈ 06:05 on D+1 · RESMV for D ≈ 10:05 on D+1.
-The 10:15 run has only ~10 minutes of margin for RESMV, hence the recommended 13:30 safety run.
+**Publication times** (Athens, observed 11 Oct 2026): ISP2 for day D ≈ 00:25 on D · reservoir levels for D ≈ 08:35
+on D · SCADA for D ≈ 06:05 on D+1 · RESMV for D ≈ 10:05 on D+1.
 
-## The page (index.html)
-One self-contained file: CSS variables, vanilla JS, hand-written SVG charts (drawn at their real width, 12 px text, D133), no external libraries. It `fetch()`es the JSON files with relative paths,
-so it must be served over http(s) (GitHub Pages), not opened as a local file.
-* **Look:** dark slate base shared with the other dashboards; the accent colour is the single variable `--acc` (violet); chart colours are `--c1` (sky), `--c2` (amber), `--c3` (emerald).
-* **Shell:** breadcrumb to the hub, title, *Last Update* (`fetched` in `data/meta.json`; falls back to the newest `Updated` of the latest days in `index.json` if the file is missing), *Next Update* (`next_update` in `data/meta.json`: the time only today, « (tomorrow) » tomorrow, the date otherwise or when it is already in the past; « - » without the file), a *Complete/Partial Data* badge and banner for the selected day (reservoir, SCADA, ISP, RESMV only), footer with sources and disclaimer.
-* **Loading overlay:** `boot()` reads the eight JSON files (progress bar 1), then `load(date, hook)` renders the five tabs one at a time and the hook fills one overlay row per tab; deliberate pauses (`STEP`, `MIN_READ`, `READY_MS`) keep each step visible (about 3.5 s in total) and are zero when `window.__BH_FAST` is set (tests).
-* **Modals:** one component (`modalHtml`) builds a fixed header (title, boxed ✕), a scrolling body and a fixed footer (boxed Close); `openModal`/`closeModal` also lock the page scroll, and Escape or a click on the backdrop closes them. The river modal also carries the date navigation (select, previous/next, arrow keys): `gotoDay` reloads the page data and re-renders the open modal in place.
-* **Language:** English by default; a two-option switch **GR | EN** with the active option highlighted; the choice is stored in `localStorage` under the shared key `kp_lang` (the legacy key `bh_lang` is still read).
-* **Days:** `dayList()` returns only the days in `index.json` that have reservoir levels (all calculations rest on them); the date selectors, the river-modal navigation and the default day use it, and `load()` falls back to the latest available day (with a notice) when asked for another one.
-* **Stock vs previous years:** `climSection()` (top of the Stored energy tab) draws the weekly ENTSO-E stock of the current year over the min–max and 25th–75th percentile bands of the previous years (a `band` series type in `chart()`), with three cards (latest week and its rank, difference from the median, peak of the year). A missing file hides the section.
-* **Days of cover:** `coverSection()` (Stored energy tab, after the previous-years panel) sums the daily generation of the stock's units from `unit_daily.json` up to the selected date, builds four rate scenarios, divides the model's stock (and, if `climatology.json` exists, the median of the same ISO week) by each, and adds a 7-day trend line from the model's daily stock. A missing `unit_daily.json` hides it.
-* **Unit availability:** `renderAvail()` (Rivers tab) computes, for the selected date, the zero-generation counts (30/90/180 days), the flag, the last normal day and the short runs from `unit_daily.json`; it draws the daily-generation chart for the chosen unit, and the river modal marks flagged units. A missing file simply hides the section.
-* **Water balance tab:** `renderWB()` offers an "All rivers" overview (`wbAll()`: cards, stacked monthly bars, total line, table) and one view per river, built from the `Groups` of `water_balance.json` (single-block rivers hide the by-block chart). Stacked bars are a chart option (`stack`, per-series `color`, a `hidden` series that only feeds the tooltip total); colours are inline styles.
-* **Tooltips:** every chart registers its scales and series; a delegated pointer handler finds the nearest point and shows a tooltip plus a crosshair (works with touch; `touch-action: pan-y` keeps vertical scrolling).
-Energy for any day is computed **in the browser** from `energy_factors.json` and `reservoir_history.json` (`damE`: V·(constant + head·V/capacity), D132), so new days appear without re-running the calibration.
-For testing, the page exposes `window.__bh` (state and helpers).
+**Pipeline rules of `update_hydro.py`.** `--only` (or env `ONLY`) fetches only the listed sources and keeps the rest
+of the file; `--diagnose` prints the structure of the files, the unit matching and every row label, and writes
+nothing. Reconciliation: `TotalHydro − (16 units + Stratos II + Makrochori + Louros + Gkiona)` must be ≈ 0 (tolerance
+3 MW); in 2026 it is exactly 0.
+
+## 8. The page (`index.html`)
+
+- **One self-contained file:** HTML, CSS and vanilla JavaScript, **no external library** (declared exception to the
+  hub's Tailwind and Chart.js, D107; H11 does not apply). It `fetch()`es the JSON files with relative paths and
+  `cache: 'no-cache'` (D106), so it must be served over http(s). The only external script is the GoatCounter visit
+  counter (D118).
+- **Data:** `boot()` reads the 14 JSON files (4 required, 10 optional); `load(date)` reads `days/<date>.json` and draws
+  the tabs one at a time behind the loading overlay (D113). `dayList()` offers only days with reservoir levels.
+- **Tabs:** *Rivers*, *Stored energy*, *Pumping*, *Water balance*. *Kastraki* is built but hidden while
+  `SHOW_KAST=false` (D127; it returns when Amfilochia operates). *Stored energy* and *Pumping* are split into parts
+  with a switch on every screen (D119, D130).
+- **Charts:** our own SVG engine, `chart()`; each chart is redrawn at its real width by `chFit()` so its text stays
+  12 px as in the rest of the hub (D133). Colours: one colour, one meaning (D108): `--c1` sky = measured, `--c2`
+  orange = plan or model, `--c3` pink = recycled water; the accent `--acc` (violet) is decoration only.
+- **Language:** Greek and English through `t(key)`; the GR | EN choice is stored under the hub's key `kp_lang`.
+- **Methodology window:** Short / Detailed, one section per tab (D114); some figures are read from the data files
+  (`methP()`, `mfill`), so the text follows every recalibration.
+- **Mobile** (below 768 px): tables become cards (D111), long notes fold behind « Περισσότερα » (D119, D128).
+- **Tests:** `window.__bh` exposes the state and helpers to `tests/dashboard/run.js` (jsdom); `window.__BH_FAST`
+  removes the overlay pauses.
