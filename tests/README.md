@@ -61,6 +61,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Head term (test_head_model.py and TEST 36, D132).** The design is `[cascade(V) | cascade(V²/capacity)]`; per-river energy adds up to the model total; on synthetic data where a hm³ is worth more higher up, the head model reproduces the totals and the constant model cannot; `build_energy_climatology.py` uses the head term (and plain numbers still work); the real file is schema 2 with a head term for every dam. In the page, the stock of the latest day equals Σ V·(constant + head·V/capacity) and the calibration's own total, a file without the head term still works linearly, and the Methodology explains the head.
 
+**Charts at their real width (TEST 37, D133).** A test chart is drawn, then `chFit()` is called with a faked width: at 324 px the drawing is 324 units wide and 213 high, the month labels are thinned without overlap and the last one (« Δεκ* ») stays, the left margin fits « 3,300 MW »; at 1246 px all labels show and the height stops at 1.3×; a 1 px change or width 0 does not redraw; the chart CSS text is 12 px.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 

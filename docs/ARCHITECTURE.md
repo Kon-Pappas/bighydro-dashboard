@@ -76,7 +76,7 @@ ISP2 for day D ≈ 00:25 on D · Reservoir Filling Rate for D ≈ 08:35 on D · 
 The 10:15 run has only ~10 minutes of margin for RESMV, hence the recommended 13:30 safety run.
 
 ## The page (index.html)
-One self-contained file: CSS variables, vanilla JS, hand-written SVG charts, no external libraries. It `fetch()`es the JSON files with relative paths,
+One self-contained file: CSS variables, vanilla JS, hand-written SVG charts (drawn at their real width, 12 px text, D133), no external libraries. It `fetch()`es the JSON files with relative paths,
 so it must be served over http(s) (GitHub Pages), not opened as a local file.
 * **Look:** dark slate base shared with the other dashboards; the accent colour is the single variable `--acc` (violet); chart colours are `--c1` (sky), `--c2` (amber), `--c3` (emerald).
 * **Shell:** breadcrumb to the hub, title, *Last Update* (`fetched` in `data/meta.json`; falls back to the newest `Updated` of the latest days in `index.json` if the file is missing), *Next Update* (`next_update` in `data/meta.json`: the time only today, « (tomorrow) » tomorrow, the date otherwise or when it is already in the past; « - » without the file), a *Complete/Partial Data* badge and banner for the selected day (reservoir, SCADA, ISP, RESMV only), footer with sources and disclaimer.

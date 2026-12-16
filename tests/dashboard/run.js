@@ -1071,6 +1071,29 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   dH.querySelector('#mclose').click();
   ck('no JS errors in the TEST 36 window',errH.length===0,errH.slice(0,2));
   }
+  {  // TEST 37: γραφήματα στο πραγματικό τους πλάτος, γράμματα 12px όπως στο hub (D133)
+  console.log('TEST 37: charts drawn at their real width, 12 px text as in the hub');
+  const {dm:dmC,e2:errC}=mkDom({}); const wC=await boot2(dmC), dC=wC.document; setLang(dC,'el'); await sleep(120);
+  const B=wC.__bh;
+  ck('the chart text is 12 px (as Chart.js in the other hub pages)',/svg\.ch text\{[^}]*font-size:12px/.test(dC.querySelector('style').textContent+[...dC.querySelectorAll('style')].map(x=>x.textContent).join('')));
+  const mn=['Ιαν','Φεβ','Μαρ','Απρ','Μάι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ*'];
+  const o={w:680,h:250,x0:0,x1:11,y0:0,xt:mn.map((l,i)=>({x:i,l:l})),yf:v=>v.toLocaleString('en')+' MW',series:[{name:'a',cls:'s1',pts:mn.map((l,i)=>[i,i*300])}]};
+  const host=dC.createElement('div');host.innerHTML=B.chart(o);dC.body.appendChild(host);const sv=host.querySelector('svg.ch'),cid=sv.getAttribute('data-cid');
+  const xl=()=>[...sv.querySelectorAll('text[text-anchor="middle"]')].map(x=>x.textContent);
+  ck('first drawing at 680 units, all 12 month labels',sv.getAttribute('viewBox')==='0 0 680 250' && xl().length===12,xl());
+  sv.getBoundingClientRect=()=>({width:324,height:0,left:0,top:0});B.chFit(sv);
+  const lb=xl();
+  ck('phone width 324 px: redrawn at 1 unit = 1 px, height 250·0.85 = 213, CH knows the new width',sv.getAttribute('viewBox')==='0 0 324 213' && B.CH[cid].W===324,[sv.getAttribute('viewBox'),B.CH[cid].W]);
+  ck('…month labels thinned evenly so they do not overlap, and the last one (« Δεκ* ») always stays',lb.length<12 && lb.length>=3 && lb[lb.length-1]==='Δεκ*',lb);
+  const L=B.CH[cid].L;
+  ck('…the left margin fits its longest label (« 3,300 MW »), not a fixed 76',L<76 && L>=60,L);
+  sv.getBoundingClientRect=()=>({width:1246,height:0,left:0,top:0});B.chFit(sv);
+  ck('desktop width 1246 px: all 12 labels, height capped at 250·1.3 = 325',sv.getAttribute('viewBox')==='0 0 1246 325' && xl().length===12,[sv.getAttribute('viewBox'),xl().length]);
+  const vb=sv.getAttribute('viewBox');sv.getBoundingClientRect=()=>({width:1247,height:0,left:0,top:0});B.chFit(sv);
+  sv.getBoundingClientRect=()=>({width:0,height:0,left:0,top:0});B.chFit(sv);
+  ck('a 1 px change or a hidden chart (width 0) does not redraw',sv.getAttribute('viewBox')===vb);
+  ck('no JS errors in the TEST 37 window',errC.length===0,errC.slice(0,2));
+  }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);
 })();
