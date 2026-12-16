@@ -16,7 +16,7 @@ def pct(v, p):
 END = date(2026, 4, 12)
 CAPS = {"A": 200.0, "B": 100.0}; EF = {"A": 500.0, "B": 300.0}; CS, CT = 0.3, 0.4            # cycle factors far from 70 %, so the two rules differ by more than the 0.01 rounding of the file
 class World:
-    """Κόσμος γνωστής αλήθειας: απόθεμα από στάθμες και συντελεστές, παραγωγή ανά μονάδα, άντληση. Μονάδες: UA (ταμιευτήρας A), UB (B), PA (Πηγές Αώου, ΕΞΩ από το σύνολο)."""
+    """Κόσμος γνωστής αλήθειας: απόθεμα από στάθμες και συντελεστές, παραγωγή ανά μονάδα, άντληση. Μονάδες: UA (ταμιευτήρας A), UB (B), PA (Πηγές Αώου, ΜΕΣΑ στο σύνολο από το D135)."""
     def __init__(self, y0=2016, y1=2025, drop_gen=(), drop_unit=None, drop_fill=(), est_missing=(), dst_day=None, short_hist=None, drop_days=()):
         self.dir = tempfile.mkdtemp(); self.drop_gen = set(drop_gen); self.drop_fill = set(drop_fill); self.drop_days = set(drop_days); self.dst_day = dst_day
         self.est_missing = set(est_missing)
@@ -24,6 +24,7 @@ class World:
         doy = lambda d: d.timetuple().tm_yday
         self.fA = lambda d: 50 + 30 * math.sin(2 * math.pi * doy(d) / 365.25 + 0.5 * (d.year - 2016))
         self.fB = lambda d: 40 + 20 * math.cos(2 * math.pi * doy(d) / 365.25 + 0.3 * (d.year - 2016))
+        self.fP = lambda d: 70 + 10 * math.sin(2 * math.pi * doy(d) / 365.25 + 1.0)     # Πηγές Αώου (D135: μέρος του αποθέματος)
         self.UA = lambda d: 120 * sc(d.year) * (1 + 0.3 * math.sin(2 * math.pi * doy(d) / 365.25) + (0.2 if d.weekday() < 5 else -0.5))   # MWh
         self.UB = lambda d: 45 * sc(d.year) * (1 + 0.25 * math.cos(2 * math.pi * doy(d) / 365.25) + (0.1 if d.weekday() < 5 else -0.3))
         self.PA = lambda d: 12.0 + (d.weekday())
@@ -32,19 +33,19 @@ class World:
         os.makedirs(self.dir + "/data/history"); os.makedirs(self.dir + "/data/days")
         json.dump({"Rivers": [{"Id": "r1", "Name": "R1", "Order": ["A"]}, {"Id": "r2", "Name": "R2", "Order": ["B", "P_AOOU"]}],
                    "Reservoirs": {"A": {"CapacityHm3": CAPS["A"], "Units": ["UA"]}, "B": {"CapacityHm3": CAPS["B"], "Units": ["UB"]}, "P_AOOU": {"CapacityHm3": 1.0, "Units": ["PA"]}}}, open(self.dir + "/data/reservoirs.json", "w"))
-        json.dump({"Factors": {**{k: {"EnergyMWhPerHm3": v} for k, v in EF.items()}, "P_AOOU": {"EnergyMWhPerHm3": 50.0}}}, open(self.dir + "/data/energy_factors.json", "w"))      # Pigai Aoou even has a factor: it must still be left out explicitly
+        json.dump({"Factors": {**{k: {"EnergyMWhPerHm3": v} for k, v in EF.items()}, "P_AOOU": {"EnergyMWhPerHm3": 50.0}}}, open(self.dir + "/data/energy_factors.json", "w"))      # D135: Pigai Aoou counts in the stock with its factor
         json.dump({"Plants": {"SFIKIA": {"CycleFactor": CS}, "THESAVROS": {"CycleFactor": CT}}}, open(self.dir + "/data/psh_daily.json", "w"))
         for y in range(y0, y1 + 1):
             if short_hist and y < short_hist: continue
             ds = []; d = date(y, 1, 1)
             while d.year == y: ds.append(d); d += timedelta(days=1)
             ga = lambda f: [None if x in self.drop_gen else f(x) for x in ds]
-            json.dump({"Dates": [x.isoformat() for x in ds], "Fill": {"A": [None if x in self.drop_fill else self.fA(x) for x in ds], "B": [None if x in self.drop_fill else self.fB(x) for x in ds]},
+            json.dump({"Dates": [x.isoformat() for x in ds], "Fill": {"A": [None if x in self.drop_fill else self.fA(x) for x in ds], "B": [None if x in self.drop_fill else self.fB(x) for x in ds], "P_AOOU": [None if x in self.drop_fill else self.fP(x) for x in ds]},
                        "Gen": {"UA": ga(self.UA) if drop_unit != "UA" else [None if x.day % 5 == 0 else self.UA(x) for x in ds], "UB": ga(self.UB), "PA": ga(self.PA)}, "Pump": [self.PUMP(x) for x in ds]}, open(f"{self.dir}/data/history/admie_{y}.json", "w"))
         pd_ = []; d = date(2026, 1, 1)
         while d <= END:
             rec = {"Date": d.isoformat(), "Meta": {"Status": {"scada": "ok"}}}
-            if d not in self.drop_fill: rec["Reservoir"] = {"A": self.fA(d), "B": self.fB(d)}
+            if d not in self.drop_fill: rec["Reservoir"] = {"A": self.fA(d), "B": self.fB(d), "P_AOOU": self.fP(d)}
             if d not in self.drop_gen:
                 n = 23 if d == dst_day else 24
                 def rows(e): return [(e / n if not (n == 23 and h == 3) else None) for h in range(24)]
@@ -58,8 +59,8 @@ class World:
             if d not in self.est_missing: row.update({"EstSfikiaMWh": s, "EstThesavrosMWh": t})
             pd_.append(row); d += timedelta(days=1)
         json.dump(pd_, open(self.dir + "/data/pump_daily.json", "w"))
-    def stock(self, d): return (EF["A"] * self.fA(d) / 100 * CAPS["A"] + EF["B"] * self.fB(d) / 100 * CAPS["B"]) / 1000.0
-    def gen_total(self, d): return (self.UA(d) + self.UB(d)) / 1000.0
+    def stock(self, d): return (EF["A"] * self.fA(d) / 100 * CAPS["A"] + EF["B"] * self.fB(d) / 100 * CAPS["B"] + 50.0 * self.fP(d) / 100 * 1.0) / 1000.0
+    def gen_total(self, d): return (self.UA(d) + self.UB(d) + self.PA(d)) / 1000.0
     def gen_r2(self, d): return (self.UB(d) + self.PA(d)) / 1000.0
     def pumpback(self, d):
         if d.year < 2026: return 0.7 * self.PUMP(d) / 1000.0
@@ -73,12 +74,12 @@ class World:
 def cur(rows, m, key="GWh"): return next((r for r in rows if r["Start"] == m.isoformat()), None)
 M = lambda y, m, d: date(y, m, d)
 
-print("TEST 1: weekly generation — the 14-reservoir units WITHOUT Pigai Aoou for the total, all the units of the cascade per river")
+print("TEST 1: weekly generation — the 14-reservoir units WITH Pigai Aoou for the total (D135), all the units of the cascade per river")
 w = World(); rc, lg, doc = w.run(); G = doc["Generation"]
 mons = [M(2026, 1, 5), M(2026, 2, 16), M(2026, 3, 9), M(2026, 3, 30)]
-check("rc 0; the total excludes Pigai Aoou (PA) and is the weekly sum of UA + UB", rc == 0 and all(cur(G["Total"]["Current"], m) and abs(cur(G["Total"]["Current"], m)["GWh"] - w.wk(m, w.gen_total)) < 0.011 for m in mons), (cur(G["Total"]["Current"], mons[0]), w.wk(mons[0], w.gen_total)))
+check("rc 0; the total includes Pigai Aoou (PA, D135) and is the weekly sum of UA + UB + PA", rc == 0 and all(cur(G["Total"]["Current"], m) and abs(cur(G["Total"]["Current"], m)["GWh"] - w.wk(m, w.gen_total)) < 0.011 for m in mons), (cur(G["Total"]["Current"], mons[0]), w.wk(mons[0], w.gen_total)))
 check("river r1 = UA only; river r2 = UB + PA (Pigai Aoou belongs to its cascade)", all(abs(cur(G["Rivers"]["r1"]["Current"], m)["GWh"] - w.wk(m, lambda d: w.UA(d) / 1000.0)) < 0.011 and abs(cur(G["Rivers"]["r2"]["Current"], m)["GWh"] - w.wk(m, w.gen_r2)) < 0.011 for m in mons))
-check("the document lists the stock units and says the generation is gross (pumping is not subtracted)", doc["Units"]["Stock"] == ["UA", "UB"] and "ΑΚΑΘΑΡΙΣΤΗ" in doc["Units"]["Note"])
+check("the document lists the stock units (Pigai Aoou included, D135) and says the generation is gross (pumping is not subtracted)", doc["Units"]["Stock"] == ["UA", "UB", "PA"] and "ΑΚΑΘΑΡΙΣΤΗ" in doc["Units"]["Note"])
 check("the week that starts in the previous calendar year (2025-12-29 = ISO 2026-W01) is a current week and is exact", cur(G["Total"]["Current"], M(2025, 12, 29)) and abs(cur(G["Total"]["Current"], M(2025, 12, 29))["GWh"] - w.wk(M(2025, 12, 29), w.gen_total)) < 0.011)
 check("a full series is not flagged anywhere", all(not r["Interp"] for r in G["Total"]["Current"]))
 print("TEST 2: gaps in the generation")

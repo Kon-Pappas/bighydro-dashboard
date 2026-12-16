@@ -59,7 +59,9 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   B.P.meta.Rivers.forEach(r=>{ const kk=r.Order.map(k=>{const h=heads[k];return h?2.725*h.GrossHeadM*(h.EtaMin+h.EtaMax)/2:0}); r.Order.forEach((k,p)=>{ let e=0; for(let q=p;q<kk.length;q++) e+=kk[q]; const v=B.P.fill[iL][k]/100*B.P.meta.Reservoirs[k].CapacityHm3; phInd+=e*v/1000; if(k==='P_AOOU') aoosInd=e*v/1000; }); });
   ck('physical estimate (gross heads) recomputed independently = dashboard ('+phInd.toFixed(1)+' GWh)',Math.abs(ML.phTotal-phInd)<0.5,[ML.phTotal,phInd]);
   ck('Aoos physical value recomputed independently',Math.abs(ML.aoosPh-aoosInd)<0.5,[ML.aoosPh,aoosInd]);
-  ck('physical total excluding Aoos is within 10% of the ENTSO-E-equivalent (sanity)',Math.abs((ML.phTotal-ML.aoosPh)/B.eqE(iL)-1)<0.10,[ML.phTotal-ML.aoosPh,B.eqE(iL)]);
+  ck('physical total, Aoos included, is within 15% of the ENTSO-E-equivalent, which now includes it too (sanity, D135: like for like it is about +12 %, mostly the Acheloos)',Math.abs(ML.phTotal/B.eqE(iL)-1)<0.15,[ML.phTotal,B.eqE(iL)]);
+  { const fA=B.P.fac.Factors.P_AOOU, vA=B.P.fill[iL].P_AOOU/100*fA.CapacityHm3, eA=vA*(fA.EnergyMWhPerHm3+fA.HeadTermMWhPerHm3*vA/fA.CapacityHm3)/1000;
+    ck('the Aoos part of the equivalent (D135) = V·(constant + head·V/capacity), recomputed: '+eA.toFixed(1)+' GWh, and within 15% of its physical value',Math.abs(ML.aoosEq-eA)<0.05 && Math.abs(eA/ML.aoosPh-1)<0.15,[ML.aoosEq,eA,ML.aoosPh]); }
   const fac=facL.ByRiver; const bad=ML.rivers.filter(R=>Math.abs(R.eEq-fac[R.r.Id].GWh)>0.6).map(R=>R.r.Id+':'+R.eEq.toFixed(1)+' vs '+fac[R.r.Id].GWh);
   ck('every river ENTSO-E-equivalent == energy_factors.json Latest.ByRiver',bad.length===0,bad);
 
@@ -75,7 +77,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   m=open('acheloos'); const o2=['Κρεμαστά','Καστράκι','Στράτος'].map(n=>m.indexOf(n)); ck('Acheloos order',o2.every((v,i)=>v>=0&&(i===0||v>o2[i-1])),o2);
   ck('Stratos shown as 1+2 once per-unit data exists (no "not stored" note)',m.includes('Στράτος (1+2)') && !m.includes('Στράτος ΙΙ περιλαμβάνεται'),m.slice(m.indexOf('Στράτος'),m.indexOf('Στράτος')+30));
   m=open('arachthos'); const o3=['Πηγές Αώου','Πουρνάρι I','Πουρνάρι II'].map(n=>m.indexOf(n)); ck('Arachthos order Aoos→Pournari I→II',o3.every((v,i)=>v>=0&&(i===0||v>o3[i-1])),o3);
-  ck('Arachthos shows Aoos physical value separately',m.includes('δεν μετράνε στο ENTSO-E'));
+  ck('Arachthos shows the Aoos part of its stock, equivalent and physical (D135)',m.includes('εκ των οποίων Πηγές Αώου (ισοδύναμο / φυσικά)') && !m.includes('δεν μετράνε στο ENTSO-E'));
   d.querySelector('#rclose').click(); ck('modal closes',d.querySelector('#rm').hidden===true);
   ck('no JS errors after opening all modals',errors.length===0,errors.slice(0,3));
 
@@ -571,7 +573,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   {
   setLang(d,'el'); await sleep(60);
   const UJ=jf('data/unit_daily.json'), RS=jf('data/reservoirs.json'), CJ=jf('data/climatology.json'), nf0=v=>Math.round(v).toLocaleString('el-GR'), nf1=v=>v.toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1});
-  const units=Object.keys(RS.Reservoirs).filter(k=>k!=='P_AOOU').flatMap(k=>RS.Reservoirs[k].Units).filter(u=>UJ.Units[u]);
+  const units=Object.keys(RS.Reservoirs).flatMap(k=>RS.Reservoirs[k].Units).filter(u=>UJ.Units[u]);
   const isoW=ds=>{const x=new Date(Date.UTC(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10))), dw=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-dw); const y0=new Date(Date.UTC(x.getUTCFullYear(),0,1)); return Math.ceil(((x-y0)/864e5+1)/7)};
   const mean=a=>a.reduce((p,q)=>p+q,0)/a.length;
   const expect=date=>{ let ei=-1; UJ.Dates.forEach((x,i)=>{if(x<=date) ei=i}); const tot=[]; for(let i=0;i<=ei;i++){let s0=0,ok=false; units.forEach(u=>{const v=UJ.Units[u].Mwh[i]; if(v!=null){s0+=v;ok=true}}); tot.push(ok?s0/1000:null)}
@@ -667,12 +669,12 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   let og=await openG('aliakmonas');
   ck('Aliakmon modal: the 4 weeks (05/10 – 01/11), 100 GWh, rank 1 of 9, +156 % from the median 39 GWh, a chart, and the pumped-storage note',!!og.s && og.t.includes('Generation of 4 weeks (05/10/2026 – 01/11/2026)') && og.t.includes('100 GWh') && og.t.includes('Rank 1 of 9') && og.t.includes('+156%') && og.t.includes('39 GWh') && og.s.querySelectorAll('svg.ch').length===1 && og.t.includes('Sfikia–Asomata'),og.t.slice(0,500)); clG();
   ck('the rank of the 4 weeks of a river does not say « for this week » either',og.t.includes('Rank 1 of 9 (1 = highest)') && !og.t.includes('for this week'),og.t.slice(0,300));
-  og=await openG('arachthos'); ck('Arachthos modal: the note that it includes Pigai Aoou (which is not in the ENTSO-E stock), and no pumped-storage note',og.t.includes('includes Pigai Aoou') && !og.t.includes('recycled water'),og.t.slice(-300)); clG();
+  og=await openG('arachthos'); ck('Arachthos modal: no Pigai Aoou note any more (it is part of the stock, D135) and no pumped-storage note',og.t.includes('Gross generation: pumping is not subtracted.') && !og.t.includes('Pigai Aoou') && !og.t.includes('recycled water'),og.t.slice(-300)); clG();
   og=await openG('acheloos'); ck('Acheloos modal: only the gross-generation note (no pumped-storage, no Pigai Aoou note)',og.t.includes('Gross generation: pumping is not subtracted.') && !og.t.includes('Pigai Aoou') && !og.t.includes('recycled'),og.t.slice(-250)); clG();
   og=await openG('nestos'); ck('Nestos (no 4-week figure): the reason is stated, the chart is still drawn, and the Thesavros note is there',og.t.includes('No 4-week comparison') && og.s.querySelectorAll('svg.ch').length===1 && !og.s.querySelector('.cards') && og.t.includes('Thesavros–Platanovrysi'),og.t.slice(0,300)); clG();
   og=await openG('ladonas'); ck('a river absent from the file has no generation panel',!og.s); clG();
   // --- σενάρια εισροής: αναμενόμενα υπολογισμένα ανεξάρτητα από τα ίδια αρχεία ---
-  const U=BG.P.units, ei=U.Dates.indexOf('2026-10-15'), us=[]; Object.keys(BG.P.meta.Reservoirs).filter(k=>k!=='P_AOOU').forEach(k=>BG.P.meta.Reservoirs[k].Units.forEach(u=>{if(U.Units[u])us.push(u)}));
+  const U=BG.P.units, ei=U.Dates.indexOf('2026-10-15'), us=[]; Object.keys(BG.P.meta.Reservoirs).forEach(k=>BG.P.meta.Reservoirs[k].Units.forEach(u=>{if(U.Units[u])us.push(u)}));
   const tot=[]; for(let i=0;i<=ei;i++){let s0=0,okk=false; us.forEach(u=>{const v=U.Units[u].Mwh[i]; if(v!=null){s0+=v;okk=true}}); tot.push(okk?s0/1000:null)}
   const mean=(a)=>a.reduce((x,y)=>x+y,0)/a.length, okv=(a)=>a.filter(v=>v!=null), rate=mean(okv(tot.slice(Math.max(0,ei-29)))), avg=mean(okv(tot)), stock=BG.S.M.eqTotal;
   const ci=dG.querySelector('#t-energy [data-sect="ci"]'), ct=ci?ci.textContent:'', rows=ci?[...ci.querySelectorAll('table.cvt tr')].slice(1).map(r=>[...r.children].map(c=>c.textContent)):[];
