@@ -1254,11 +1254,11 @@
     "hours": 1
    },
    "Reservoir": {
-    "official": null,
-    "mean14": null
+    "official": 39.26,
+    "mean14": 41.012
    },
    "Status": {
-    "reservoir": "missing",
+    "reservoir": "ok",
     "scada": "missing",
     "isp": "ok",
     "resmv": "missing",
