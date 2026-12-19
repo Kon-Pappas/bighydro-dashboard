@@ -1,20 +1,31 @@
 {
  "Schema": 3,
  "Clock": "Hourly rows use Greek local time (Europe/Athens): H01 = 00:00-01:00 local. SCADA and RESMV are published on this clock. ISP and MCP are published on market (CET) time and are shifted +1 h by the pipeline.",
- "Count": 352,
+ "Count": 353,
  "First": "2026-01-01",
- "Last": "2026-12-18",
+ "Last": "2026-12-19",
  "Days": [
+  {
+   "Date": "2026-12-19",
+   "Status": {
+    "reservoir": "missing",
+    "scada": "missing",
+    "isp": "ok",
+    "resmv": "missing",
+    "mcp": "partial"
+   },
+   "Updated": "2026-12-19T07:17:53+0200"
+  },
   {
    "Date": "2026-12-18",
    "Status": {
     "reservoir": "ok",
-    "scada": "missing",
+    "scada": "ok",
     "isp": "ok",
     "resmv": "missing",
     "mcp": "ok"
    },
-   "Updated": "2026-12-18T09:17:24+0200"
+   "Updated": "2026-12-19T07:17:16+0200"
   },
   {
    "Date": "2026-12-17",
