@@ -1318,11 +1318,11 @@
     "hours": 23
    },
    "Reservoir": {
-    "official": null,
-    "mean14": null
+    "official": 39.35,
+    "mean14": 41.612
    },
    "Status": {
-    "reservoir": "missing",
+    "reservoir": "ok",
     "scada": "missing",
     "isp": "ok",
     "resmv": "missing",
