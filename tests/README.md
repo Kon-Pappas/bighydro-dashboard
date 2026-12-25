@@ -63,6 +63,8 @@ First `npm install --prefix tests/dashboard`. The badge checks («only the MCP m
 
 **Charts at their real width (TEST 37, D133).** A test chart is drawn, then `chFit()` is called with a faked width: at 324 px the drawing is 324 units wide and 213 high, the month labels are thinned without overlap and the last one (« Δεκ* ») stays, the left margin fits « 3,300 MW »; at 1246 px all labels show and the height stops at 1.3×; a 1 px change or width 0 does not redraw; the chart CSS text is 12 px.
 
+**Home link and refresh on return (TEST 38, D136).** The home link has the hub's size, icon, focus ring and a 40 px touch area on the phone (H08). `refreshIfNewer()` does nothing while `meta.json` is unchanged, reads the 14 files again and redraws the same day and tab when it is newer, and waits while a window is open (H09). In the rivers test, every † has its hover text and the footnote under the cards names the rivers.
+
 ## Not covered
 Real browser rendering (charts are checked as SVG markup, not pixels; mobile heights are measured with Playwright by hand, see TEST 25 above), live ADMIE/ENTSO-E responses (only synthetic samples), `calibrate_energy.py` (run manually and reviewed by eye).
 

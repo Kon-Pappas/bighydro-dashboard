@@ -916,7 +916,10 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('a name with a note in brackets has a short form for the phone and keeps the full one for the desktop (« Άραχθος » / « Άραχθος (με εκτροπή Πηγών Αώου) »)',!!ar && ar.querySelector('h3 .sh').textContent==='Άραχθος' && ar.querySelector('h3 .lg').textContent==='Άραχθος (με εκτροπή Πηγών Αώου)');
   const fl=dR.querySelector('#rg .river.flat');
   ck('the card without a reservoir (Άγρας / Εδεσσαίος) shows its generation beside the name on the phone',!!fl && /MWh$/.test(fl.querySelector('h3 .bg2').textContent));
-  ck('the hint under the cards speaks of the river’s dams',dR.getElementById('rfoot').textContent==='Πάτα μια κάρτα για να δεις τα φράγματα του ποταμού.');
+  ck('the hint under the cards speaks of the river’s dams',dR.getElementById('rfoot').textContent.endsWith('Πάτα μια κάρτα για να δεις τα φράγματα του ποταμού.'));
+  { const ft=dR.querySelector('#rfoot .lowf'), lowR=Object.keys(wR.__bh.P.infl.Rivers).filter(k=>{const I=wR.__bh.P.infl.Rivers[k];return I.Regime&&I.LowConfidence}), mk=[...dR.querySelectorAll('#rg .lowc')];
+    ck('TEST D136: every † on a river card has its explanation on hover and the footnote under the cards names the rivers ('+lowR.join(', ')+'), not folded on the phone',
+       lowR.length===0 ? !ft : (ft && /Χαμηλή βεβαιότητα στην εισροή \(/.test(ft.textContent) && !/\(\(/.test(ft.textContent) && mk.length>=1 && mk.every(x=>/Χαμηλή βεβαιότητα/.test(x.title)) && dR.getElementById('rfoot').classList.contains('nofold')),[ft&&ft.textContent,mk.length]); }
   dR.querySelector('#meth').click(); await sleep(10); const ms=dR.querySelector('#mmc section[data-sec="rivers"]').textContent; dR.querySelector('#mmc .mseg button[data-v="long"]').click(); const md=dR.querySelector('#mmc section[data-sec="rivers"]').textContent; dR.querySelector('#mclose').click();
   ck('the Methodology explains the word: Short (« καταρράκτης ») and a Detailed paragraph « Φράγματα του ποταμού (καταρράκτης) » first in the Rivers section',ms.includes('« καταρράκτης »') && md.includes('Φράγματα του ποταμού (καταρράκτης).') && md.indexOf('Φράγματα του ποταμού')<md.indexOf('Πλήρωση.'));
   setLang(dR,'en'); await sleep(100);
@@ -1021,7 +1024,7 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   ck('phone: the date select has its own box as in BESS/gas (#0f172a, 1 px #334155, 4 px corners, 30 px high)',/\.pill select\{max-width:none;background:#0f172a;border:1px solid #334155;border-radius:4px;padding:0 4px;height:30px\}/.test(css));
   ck('the methodology switch spans the header row (no own margins) and four tabs sit two per row on the phone',/\.mseg\{flex:1 1 100%;display:flex;gap:4px;margin:0;/.test(css) && /nav\.tabs\.t4 button\{grid-column:span 3\}/.test(css));
   const {dm:dmT,e2:errT}=mkDom({}); const wT=await boot2(dmT), dT=wT.document; setLang(dT,'el'); await sleep(120);
-  const longR=[...dT.querySelectorAll('#t-rivers p.note')].filter(n=>n.textContent.length>120);
+  const longR=[...dT.querySelectorAll('#t-rivers p.note:not(.nofold)')].filter(n=>n.textContent.length>120);
   ck('Rivers: every long note (> 120 characters) is folded with « Περισσότερα ▾ » right after it, as in the other tabs ('+longR.length+' notes)',longR.length>=1 && longR.every(n=>n.classList.contains('clp') && n.nextElementSibling && n.nextElementSibling.classList.contains('nmore')));
   const avt=dT.querySelector('#avail table.avt'), nU=avt?avt.rows.length-1:0, bt=avt&&avt.closest('.scroll').nextElementSibling;
   if(nU>2){
@@ -1095,6 +1098,27 @@ const txt=()=>[...d.querySelectorAll('.wrap,#rm,#mm')].map(e=>e.textContent).joi
   sv.getBoundingClientRect=()=>({width:0,height:0,left:0,top:0});B.chFit(sv);
   ck('a 1 px change or a hidden chart (width 0) does not redraw',sv.getAttribute('viewBox')===vb);
   ck('no JS errors in the TEST 37 window',errC.length===0,errC.slice(0,2));
+  }
+  {  // TEST 38: H08 (σπιτάκι προς το hub) και H09 (ανανέωση όταν η σελίδα ξαναγίνεται ορατή), D136
+  console.log('TEST 38: home link as in the hub (H08) and refresh on return (H09)');
+  const html=fs.readFileSync(ROOT+'/index.html','utf8'), css=(html.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'', mobB=css.slice(css.indexOf('@media (max-width:767px){\n'));
+  ck('H08: icon 16 px and text 14 px (as Flows/live), hover and keyboard focus in the accent with a focus ring',/\.crumb\{position:relative;[^}]*font-size:14px/.test(css) && /\.crumb svg\{width:16px;height:16px/.test(css) && /\.crumb:hover,\.crumb:focus-visible\{color:var\(--acc\)\}/.test(css) && /\.crumb:focus-visible\{outline:2px solid var\(--acc\)/.test(css));
+  ck('H08: on the phone an invisible ::before makes a 40 px touch area (20 px link + 10 px above and below), the visible link unchanged',/\.crumb::before\{content:'';position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px\}/.test(mobB) && /line-height:20px/.test(css));
+  ck('H08: the same house icon as Flows/live and the text « Greek Energy Hub »',/<a class="crumb" href="https:\/\/kon-pappas\.github\.io\/"><svg[^>]*stroke-width="1\.5"[^>]*><path[^>]*d="M2\.25 12l8\.954-8\.955/.test(html) && /<span>Greek Energy Hub<\/span><\/a>/.test(html));
+  const {dm:dmH,e2:errH}=mkDom({}); const wH=await boot2(dmH), BH=wH.__bh, dH=wH.document; setLang(dH,'el'); await sleep(120);
+  const f0=wH.fetch; let newer=false, idx=0;
+  wH.fetch=(u,i)=>{ if(String(u).endsWith('index.json'))idx++; if(newer&&String(u).endsWith('meta.json'))return Promise.resolve({ok:true,status:200,json:()=>Promise.resolve({fetched:'2099-01-01T00:00:00Z',next_update:'2099-01-02T05:15:00Z'})}); return f0(u,i)};
+  dH.querySelector('#tabs button[data-t="pump"]').click(); await sleep(40);
+  const DL=BH.P.idx.Days.map(x=>x.Date).filter(d=>BH.P.fi[d]!=null), dPick=DL[2]; await BH.load(dPick); await sleep(40);
+  const r1=await BH.refreshIfNewer();
+  ck('H09: meta.json not newer → nothing reloaded',r1===false && idx===0,[r1,idx]);
+  newer=true; const r2=await BH.refreshIfNewer(); await sleep(40);
+  ck('H09: meta.json newer → the 14 files are read again and the page is redrawn in place, same day and tab, « Last Update » from the new meta',r2===true && idx===1 && BH.S.date===dPick && BH.S.tab==='pump' && dH.getElementById('dsel').value===dPick && /2099/.test(dH.getElementById('lu-v').textContent),[r2,idx,BH.S.date,BH.S.tab,dH.getElementById('lu-v').textContent]);
+  BH.openRiver(0); await sleep(40); BH.P.run={fetched:'2000-01-01T00:00:00Z'};
+  const r3=await BH.refreshIfNewer();
+  ck('H09: with a window open (river, methodology) it waits for the next check',r3===false && idx===1,[r3,idx]);
+  ck('H09: wired to visibilitychange, pageshow (bfcache) and a 15-minute check while visible',/addEventListener\('visibilitychange'/.test(html) && /addEventListener\('pageshow'/.test(html) && /FRESH_MS=15\*60\*1000/.test(html));
+  ck('no JS errors in the TEST 38 window',errH.length===0,errH.slice(0,2));
   }
   ck('no JS errors at the end',errors.length===0,errors.slice(0,5));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);

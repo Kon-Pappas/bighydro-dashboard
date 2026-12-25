@@ -188,5 +188,6 @@ nothing. Reconciliation: `TotalHydro − (16 units + Stratos II + Makrochori + L
 - **Methodology window:** Short / Detailed, one section per tab (D114); some figures are read from the data files
   (`methP()`, `mfill`), so the text follows every recalibration.
 - **Mobile** (below 768 px): tables become cards (D111), long notes fold behind « Περισσότερα » (D119, D128).
+- **Fresh data on return** (H09, D136): when the tab becomes visible again, returns from the bfcache, or every 15 minutes while visible, `refreshIfNewer()` reads `meta.json`; if `fetched` is newer the files are read again and the page is redrawn in place (same day, tab and language).
 - **Tests:** `window.__bh` exposes the state and helpers to `tests/dashboard/run.js` (jsdom); `window.__BH_FAST`
   removes the overlay pauses.
