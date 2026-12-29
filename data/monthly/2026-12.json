@@ -42,7 +42,7 @@
   },
   "SCADA_OtherHydro_MWh": 2648.0,
   "SCADA_TotalHydro_MWh": 279841.0,
-  "SmallHydro_MWh": 53456.4,
+  "SmallHydro_MWh": 55985.0,
   "Pump_MWh": {
    "SCADA": 41404.0,
    "ISP": 52488.9
@@ -1817,7 +1817,7 @@
    },
    "SCADA_OtherHydro_MWh": 76.0,
    "SCADA_TotalHydro_MWh": 8056.0,
-   "SmallHydro_MWh": null,
+   "SmallHydro_MWh": 2528.6,
    "Pump_MWh": {
     "SCADA": 1310.0,
     "ISP": 581.2
@@ -1837,7 +1837,7 @@
     "reservoir": "ok",
     "scada": "ok",
     "isp": "ok",
-    "resmv": "missing",
+    "resmv": "ok",
     "mcp": "ok"
    }
   },
