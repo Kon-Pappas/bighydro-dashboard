@@ -7642,5 +7642,26 @@
    "STRATOS": 18.74,
    "THESAVROS": 53.68
   }
+ },
+ {
+  "Date": "2026-12-31",
+  "ReservoirTotalRate": 42.99,
+  "ReservoirTotal": 45.368,
+  "Reservoir": {
+   "ASOMATA": 14.74,
+   "ILARIONAS": 15.88,
+   "KASTRAKI": 94.44,
+   "KREMASTA": 39.65,
+   "LADONAS": 43.45,
+   "PLASTIRAS": 64.61,
+   "PLATANOVRYSI": 72.06,
+   "POLYFYTO": 45.64,
+   "POYRNARI1": 31.93,
+   "POYRNARI2": 68.47,
+   "P_AOOU": 57.52,
+   "SFIKIA": 20.24,
+   "STRATOS": 12.52,
+   "THESAVROS": 54.0
+  }
  }
 ]
