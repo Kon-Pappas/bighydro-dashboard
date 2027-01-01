@@ -1,0 +1,117 @@
+{
+ "Schema": 3,
+ "Month": "2027-01",
+ "Clock": "Hourly rows use Greek local time (Europe/Athens): H01 = 00:00-01:00 local. SCADA and RESMV are published on this clock. ISP and MCP are published on market (CET) time and are shifted +1 h by the pipeline.",
+ "DaysCount": 1,
+ "Totals": {
+  "SCADA_MWh": {
+   "Kremasta": null,
+   "Kastraki": null,
+   "Stratos1": null,
+   "Ilarionas": null,
+   "Polyfyto": null,
+   "Sfikia": null,
+   "Asomata": null,
+   "Thesavros": null,
+   "Platanovrysi": null,
+   "PAoou": null,
+   "Pournari1": null,
+   "Pournari2": null,
+   "Agras": null,
+   "Edessaios": null,
+   "Ladonas": null,
+   "Plastiras": null
+  },
+  "ISP_MWh": {
+   "Kremasta": 1801.0,
+   "Kastraki": 859.2,
+   "Stratos1": 258.8,
+   "Ilarionas": 196.2,
+   "Polyfyto": 200.0,
+   "Sfikia": 166.5,
+   "Asomata": 90.0,
+   "Thesavros": 1027.5,
+   "Platanovrysi": 225.0,
+   "PAoou": 575.0,
+   "Pournari1": 462.5,
+   "Pournari2": 16.3,
+   "Agras": 52.0,
+   "Edessaios": 52.0,
+   "Ladonas": 528.2,
+   "Plastiras": 260.0
+  },
+  "SCADA_OtherHydro_MWh": null,
+  "SCADA_TotalHydro_MWh": null,
+  "SmallHydro_MWh": null,
+  "Pump_MWh": {
+   "SCADA": 0,
+   "ISP": 2148.8
+  }
+ },
+ "Days": [
+  {
+   "Date": "2027-01-01",
+   "SCADA_MWh": {
+    "Kremasta": null,
+    "Kastraki": null,
+    "Stratos1": null,
+    "Ilarionas": null,
+    "Polyfyto": null,
+    "Sfikia": null,
+    "Asomata": null,
+    "Thesavros": null,
+    "Platanovrysi": null,
+    "PAoou": null,
+    "Pournari1": null,
+    "Pournari2": null,
+    "Agras": null,
+    "Edessaios": null,
+    "Ladonas": null,
+    "Plastiras": null
+   },
+   "ISP_MWh": {
+    "Kremasta": 1801.0,
+    "Kastraki": 859.2,
+    "Stratos1": 258.8,
+    "Ilarionas": 196.2,
+    "Polyfyto": 200.0,
+    "Sfikia": 166.5,
+    "Asomata": 90.0,
+    "Thesavros": 1027.5,
+    "Platanovrysi": 225.0,
+    "PAoou": 575.0,
+    "Pournari1": 462.5,
+    "Pournari2": 16.3,
+    "Agras": 52.0,
+    "Edessaios": 52.0,
+    "Ladonas": 528.2,
+    "Plastiras": 260.0
+   },
+   "SCADA_OtherHydro_MWh": null,
+   "SCADA_TotalHydro_MWh": null,
+   "SmallHydro_MWh": null,
+   "Pump_MWh": {
+    "SCADA": null,
+    "ISP": 2148.8
+   },
+   "MCP": {
+    "mean": 72.5,
+    "min": 13.16,
+    "max": 156.1,
+    "negative_hours": 0,
+    "hours": 24
+   },
+   "Reservoir": {
+    "official": null,
+    "mean14": null
+   },
+   "Status": {
+    "reservoir": "missing",
+    "scada": "missing",
+    "isp": "ok",
+    "resmv": "missing",
+    "mcp": "ok"
+   }
+  }
+ ]
+}

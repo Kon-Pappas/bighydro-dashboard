@@ -5,21 +5,21 @@
  "DaysCount": 31,
  "Totals": {
   "SCADA_MWh": {
-   "Kremasta": 60628.0,
-   "Kastraki": 49108.0,
-   "Stratos1": 24589.0,
-   "Ilarionas": 20534.0,
-   "Polyfyto": 18364.0,
-   "Sfikia": 18608.0,
-   "Asomata": 6313.0,
-   "Thesavros": 19745.0,
-   "Platanovrysi": 11502.0,
-   "PAoou": 26113.0,
-   "Pournari1": 15498.0,
-   "Pournari2": 2164.0,
-   "Agras": 2223.0,
+   "Kremasta": 62312.0,
+   "Kastraki": 49957.0,
+   "Stratos1": 24870.0,
+   "Ilarionas": 20688.0,
+   "Polyfyto": 18530.0,
+   "Sfikia": 18741.0,
+   "Asomata": 6384.0,
+   "Thesavros": 20091.0,
+   "Platanovrysi": 11682.0,
+   "PAoou": 26648.0,
+   "Pournari1": 15836.0,
+   "Pournari2": 2204.0,
+   "Agras": 2298.0,
    "Edessaios": 0.0,
-   "Ladonas": 9698.0,
+   "Ladonas": 10205.0,
    "Plastiras": 2614.0
   },
   "ISP_MWh": {
@@ -40,11 +40,11 @@
    "Ladonas": 10545.3,
    "Plastiras": 2982.0
   },
-  "SCADA_OtherHydro_MWh": 2823.0,
-  "SCADA_TotalHydro_MWh": 290524.0,
+  "SCADA_OtherHydro_MWh": 2913.0,
+  "SCADA_TotalHydro_MWh": 295973.0,
   "SmallHydro_MWh": 60670.9,
   "Pump_MWh": {
-   "SCADA": 45002.0,
+   "SCADA": 46801.0,
    "ISP": 56665.1
   }
  },
@@ -1972,22 +1972,22 @@
   {
    "Date": "2026-12-31",
    "SCADA_MWh": {
-    "Kremasta": null,
-    "Kastraki": null,
-    "Stratos1": null,
-    "Ilarionas": null,
-    "Polyfyto": null,
-    "Sfikia": null,
-    "Asomata": null,
-    "Thesavros": null,
-    "Platanovrysi": null,
-    "PAoou": null,
-    "Pournari1": null,
-    "Pournari2": null,
-    "Agras": null,
-    "Edessaios": null,
-    "Ladonas": null,
-    "Plastiras": null
+    "Kremasta": 1684.0,
+    "Kastraki": 849.0,
+    "Stratos1": 281.0,
+    "Ilarionas": 154.0,
+    "Polyfyto": 166.0,
+    "Sfikia": 133.0,
+    "Asomata": 71.0,
+    "Thesavros": 346.0,
+    "Platanovrysi": 180.0,
+    "PAoou": 535.0,
+    "Pournari1": 338.0,
+    "Pournari2": 40.0,
+    "Agras": 75.0,
+    "Edessaios": 0.0,
+    "Ladonas": 507.0,
+    "Plastiras": 0.0
    },
    "ISP_MWh": {
     "Kremasta": 1782.0,
@@ -2007,11 +2007,11 @@
     "Ladonas": 504.0,
     "Plastiras": 0.0
    },
-   "SCADA_OtherHydro_MWh": null,
-   "SCADA_TotalHydro_MWh": null,
+   "SCADA_OtherHydro_MWh": 90.0,
+   "SCADA_TotalHydro_MWh": 5449.0,
    "SmallHydro_MWh": null,
    "Pump_MWh": {
-    "SCADA": null,
+    "SCADA": 1799.0,
     "ISP": 2290.0
    },
    "MCP": {
@@ -2027,7 +2027,7 @@
    },
    "Status": {
     "reservoir": "ok",
-    "scada": "missing",
+    "scada": "ok",
     "isp": "ok",
     "resmv": "missing",
     "mcp": "ok"
