@@ -22,10 +22,10 @@
     "reservoir": "ok",
     "scada": "ok",
     "isp": "ok",
-    "resmv": "missing",
+    "resmv": "ok",
     "mcp": "ok"
    },
-   "Updated": "2027-01-02T07:17:11+0200"
+   "Updated": "2027-01-02T10:17:48+0200"
   },
   {
    "Date": "2026-12-31",
